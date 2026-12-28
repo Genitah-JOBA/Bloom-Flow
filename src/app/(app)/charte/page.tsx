@@ -1,68 +1,126 @@
-import Image from "next/image";
+import { Info, TriangleAlert } from "lucide-react";
+import { Amount, Variation } from "@/components/bloomflow/amount";
+import { KpiCard } from "@/components/bloomflow/kpi-card";
+import { Logo, LogoIcon } from "@/components/bloomflow/logo";
+import { StatusBadge } from "@/components/bloomflow/status-badge";
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 
-export default function Home() {
+// Démonstration de la charte graphique (docs/charte-graphique/README.md).
+const EXPENSES = [
+  { ref: "DEP-2026-0042", label: "Fournitures de bureau", account: "Caisse", amount: 185000, status: "approved" },
+  { ref: "DEP-2026-0043", label: "Transport client", account: "MVola", amount: 42000, status: "pending_approval" },
+  { ref: "DEP-2026-0044", label: "Matériel photo", account: "Banque", amount: 1250000, status: "rejected" },
+  { ref: "DEP-2026-0045", label: "Abonnement logiciel", account: "Orange Money", amount: 96000, status: "draft" },
+] as const;
+
+export const metadata = { title: "Charte graphique" };
+
+export default function CharteGraphiquePage() {
   return (
-    <div className="flex flex-col flex-1 items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex flex-1 w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert h-5 w-[100px]"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the{" "}
-            <code className="rounded bg-black/[.06] px-1.5 py-0.5 font-mono text-[0.9em] dark:bg-white/[.08]">
-              page.tsx
-            </code>{" "}
-            file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
-          </p>
+    <div className="flex flex-1 flex-col">
+      <header className="dark bg-background px-8 py-8">
+        <div className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-6">
+          <Logo size="lg" withTagline />
+          <LogoIcon size={48} />
         </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert h-[14px] w-4"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={14}
+      </header>
+
+      <main className="mx-auto grid w-full max-w-5xl gap-12 px-8 py-12">
+        <section className="grid gap-6">
+          <h2 className="section-title">1 · Trésorerie</h2>
+          <div className="grid gap-6 md:grid-cols-2">
+            <KpiCard
+              label="Trésorerie"
+              value="12 480 000"
+              meta={
+                <>
+                  <Variation direction="up">+ 3,2 % ce mois</Variation>
+                  <Variation direction="down">− 1 920 000</Variation>
+                </>
+              }
+              action={<Button>Voir le détail</Button>}
             />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
-        </div>
+            <KpiCard
+              inverse
+              label="Solde total consolidé"
+              value="48 215 300"
+              meta={<span className="type-small text-muted-foreground">Caisse, Banque, MVola, Orange Money, Airtel Money</span>}
+              action={<Button>Voir les comptes</Button>}
+            />
+          </div>
+        </section>
+
+        <section className="grid gap-6">
+          <h2 className="section-title">2 · Dépenses à valider</h2>
+          <p className="type-h2">
+            Validez vos dépenses en toute <span className="type-script text-[1.15em] font-normal">sérénité</span>
+          </p>
+          <div className="overflow-hidden rounded-lg border">
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Référence</TableHead>
+                  <TableHead>Libellé</TableHead>
+                  <TableHead>Compte</TableHead>
+                  <TableHead className="text-right">Montant</TableHead>
+                  <TableHead>Statut</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {EXPENSES.map((e) => (
+                  <TableRow key={e.ref}>
+                    <TableCell className="type-code">{e.ref}</TableCell>
+                    <TableCell>{e.label}</TableCell>
+                    <TableCell>{e.account}</TableCell>
+                    <TableCell className="text-right">
+                      <Amount value={e.amount} sign="out" />
+                    </TableCell>
+                    <TableCell>
+                      <StatusBadge status={e.status} />
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          </div>
+          <div className="flex flex-wrap gap-3">
+            <Button>Valider</Button>
+            <Button variant="outline">Demander une correction</Button>
+            <Button variant="destructive">Rejeter</Button>
+            <Button variant="ghost">Annuler</Button>
+          </div>
+        </section>
+
+        <section className="grid gap-6 md:grid-cols-2">
+          <div className="grid content-start gap-4">
+            <h2 className="section-title">3 · Formulaire</h2>
+            <div className="grid gap-2">
+              <Label htmlFor="montant">Montant (Ar)</Label>
+              <Input id="montant" inputMode="decimal" placeholder="0,00" />
+            </div>
+            <div className="grid gap-2">
+              <Label htmlFor="motif">Motif</Label>
+              <Input id="motif" placeholder="Ex. : achat de fournitures" />
+            </div>
+          </div>
+          <div className="grid content-start gap-4">
+            <h2 className="section-title">4 · Alertes</h2>
+            <Alert variant="brand">
+              <Info />
+              <AlertTitle>Seuil de validation</AlertTitle>
+              <AlertDescription>Au-delà de 500 000 Ar, la dépense passe par le service Finance.</AlertDescription>
+            </Alert>
+            <Alert variant="negative">
+              <TriangleAlert />
+              <AlertTitle>Solde insuffisant</AlertTitle>
+              <AlertDescription>Le compte MVola ne couvre pas cette dépense.</AlertDescription>
+            </Alert>
+          </div>
+        </section>
       </main>
     </div>
   );

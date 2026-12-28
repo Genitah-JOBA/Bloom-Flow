@@ -1,0 +1,109 @@
+"use client";
+
+import { useActionState, useState } from "react";
+import { Save, Send } from "lucide-react";
+import { AmountField, Field, FormMessage, SelectField, SubmitButton, TextareaField, type Option } from "@/components/forms/fields";
+import { ReceiptUpload } from "@/components/forms/receipt-upload";
+import { saveExpense } from "@/lib/actions/treasury";
+import type { CurrencyCode } from "@/lib/supabase/database.types";
+import type { FormState } from "@/lib/validation/auth";
+
+export type AccountOption = Option & { currency: CurrencyCode };
+
+const SYMBOL: Record<CurrencyCode, string> = { MGA: "Ar", EUR: "€", USD: "$" };
+
+/** Formulaire de demande de dépense : création ou modification d'un brouillon. */
+export function ExpenseForm({
+  userId,
+  accounts,
+  categories,
+  today,
+  initial,
+}: {
+  userId: string;
+  accounts: AccountOption[];
+  categories: Option[];
+  today: string;
+  initial?: {
+    id: string;
+    account_id: string;
+    category_id: string | null;
+    amount: number;
+    transaction_date: string;
+    notes: string | null;
+    receipt_path: string | null;
+  };
+}) {
+  const [state, action] = useActionState<FormState, FormData>(saveExpense, {});
+  const v = state.values ?? {};
+  const [accountId, setAccountId] = useState(v.account_id ?? initial?.account_id ?? "");
+  const currency = accounts.find((a) => a.value === accountId)?.currency ?? "MGA";
+
+  return (
+    <form action={action} className="grid max-w-3xl gap-6" noValidate>
+      {initial && <input type="hidden" name="id" value={initial.id} />}
+      <FormMessage message={state.message} ok={state.ok} />
+
+      <div className="grid gap-5 sm:grid-cols-2">
+        <AmountField
+          name="amount"
+          label="Montant"
+          currency={SYMBOL[currency]}
+          defaultValue={v.amount ?? (initial ? String(initial.amount).replace(".", ",") : "")}
+          errors={state.fieldErrors?.amount}
+        />
+        <Field
+          name="transaction_date"
+          label="Date de la dépense"
+          type="date"
+          max={today}
+          defaultValue={v.transaction_date ?? initial?.transaction_date ?? today}
+          errors={state.fieldErrors?.transaction_date}
+        />
+        <SelectField
+          name="category_id"
+          label="Catégorie"
+          placeholder="Choisir…"
+          options={categories}
+          defaultValue={v.category_id ?? initial?.category_id ?? ""}
+          errors={state.fieldErrors?.category_id}
+        />
+        <SelectField
+          name="account_id"
+          label="Compte imputé"
+          placeholder="Choisir…"
+          options={accounts}
+          value={accountId}
+          onChange={(e) => setAccountId(e.target.value)}
+          errors={state.fieldErrors?.account_id}
+          hint="Le compte qui sera débité après validation."
+        />
+      </div>
+
+      <TextareaField
+        name="notes"
+        label="Motif détaillé"
+        rows={4}
+        placeholder="Ex. : achat de 10 ramettes de papier pour l'atelier"
+        defaultValue={v.notes ?? initial?.notes ?? ""}
+        errors={state.fieldErrors?.notes}
+      />
+
+      <ReceiptUpload userId={userId} defaultPath={v.receipt_path || initial?.receipt_path} errors={state.fieldErrors?.receipt_path} />
+
+      <div className="flex flex-wrap gap-3 border-t pt-6">
+        <SubmitButton name="intent" value="submit" pendingLabel="Envoi…">
+          <Send aria-hidden data-icon="inline-start" />
+          Soumettre pour validation
+        </SubmitButton>
+        <SubmitButton name="intent" value="draft" variant="outline" pendingLabel="Enregistrement…">
+          <Save aria-hidden data-icon="inline-start" />
+          Enregistrer le brouillon
+        </SubmitButton>
+      </div>
+      <p className="type-small -mt-3 text-muted-foreground">
+        Une fois soumise, la demande est verrouillée jusqu&apos;à la décision du Directeur financier.
+      </p>
+    </form>
+  );
+}

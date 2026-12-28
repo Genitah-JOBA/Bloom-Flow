@@ -1,26 +1,329 @@
 @import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
+/*
+ * Charte graphique BloomFlow : Espresso, Chocolat, Cuivre, Caramel, Crème, Sable.
+ * Source : docs/charte-graphique/ (Charte graphique.pdf + README.md). Aplats uniquement, AUCUN dégradé.
+ *
+ * Règles :
+ * - Positif (vert) et Négatif (rouge) indiquent uniquement le sens d'un montant (et les alertes).
+ *   Ils ne remplacent jamais la couleur de marque.
+ * - Cuivre sur fond clair, Caramel sur fond sombre. Jamais de Caramel sur Crème (1,9:1).
+ * - Cuivre sur Crème = 4,4:1 : réservé aux textes ≥ 18px ou gras ≥ 14px et aux éléments d'interface.
+ */
+
+@custom-variant dark (&:is(.dark *));
+
+@theme {
+  /* Palette brute de la charte (identique en clair et en sombre) */
+  --color-espresso: #1f130e;
+  --color-chocolat: #4a2c1d;
+  --color-cuivre: #9a5f2e;
+  --color-caramel: #d9a066;
+  --color-creme: #f4ebdd;
+  --color-sable: #e4d5c0;
+  --color-positif: #3f6b3c;
+  --color-negatif: #a8322a;
 }
 
 @theme inline {
+  /* --- Couleurs shadcn/ui --- */
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-chart-1: var(--chart-1);
+  --color-chart-2: var(--chart-2);
+  --color-chart-3: var(--chart-3);
+  --color-chart-4: var(--chart-4);
+  --color-chart-5: var(--chart-5);
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-ring: var(--sidebar-ring);
+
+  /* --- Rôles propres à la charte (s'adaptent au thème) --- */
+  --color-heading: var(--heading);          /* grands titres : Espresso / Crème */
+  --color-brand: var(--brand);              /* accent : Cuivre (clair) / Caramel (sombre) */
+  --color-ring-mark: var(--ring-mark);      /* 1er anneau du logo + « Bloom » */
+  --color-positive: var(--positive);
+  --color-positive-bg: var(--positive-bg);
+  --color-negative: var(--negative);
+  --color-negative-bg: var(--negative-bg);
+  --color-chart-grid: var(--border);
+
+  /* --- Typographie (chargée dans layout.tsx) --- */
+  --font-sans: var(--font-inter), "Segoe UI", Roboto, Arial, sans-serif;
+  --font-heading: var(--font-libre-baskerville), Georgia, "Times New Roman", serif;
+  --font-script: var(--font-pacifico), "Brush Script MT", cursive;
+  --font-mono: ui-monospace, "Cascadia Mono", Consolas, monospace;
+
+  /* --- Arrondis : 8px pour les cartes, 6px pour les contrôles --- */
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+  --radius-2xl: calc(var(--radius) + 8px);
+  --radius-3xl: calc(var(--radius) + 12px);
+  --radius-4xl: 9999px;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+/* --- Thème clair : fond crème, texte chocolat, bouton chocolat --- */
+:root {
+  --radius: 0.5rem;
+
+  --background: #fbf7f1;           /* fond de page : crème éclaircie */
+  --foreground: #4a2c1d;           /* Chocolat : 11,8:1 */
+  --heading: #1f130e;              /* Espresso */
+  --card: #f4ebdd;                 /* Crème */
+  --card-foreground: #4a2c1d;
+  --popover: #fbf7f1;
+  --popover-foreground: #4a2c1d;
+  --primary: #4a2c1d;              /* bouton Chocolat */
+  --primary-foreground: #f4ebdd;   /* 10,7:1 */
+  --secondary: #e4d5c0;            /* Sable */
+  --secondary-foreground: #4a2c1d; /* 8,7:1 */
+  --muted: #efe4d4;
+  --muted-foreground: #6e5444;     /* 5,9:1 sur Crème */
+  --accent: #efe4d4;
+  --accent-foreground: #4a2c1d;
+  --destructive: #a8322a;          /* Négatif */
+  --border: #e4d5c0;               /* Sable */
+  --input: #9c7f63;                /* bord des champs : 3,5:1 */
+  --ring: #9a5f2e;                 /* Cuivre */
+  --brand: #9a5f2e;
+  --ring-mark: #4a2c1d;
+
+  --positive: #3f6b3c;
+  --positive-bg: #e1ead9;          /* texte positif : 5,0:1 */
+  --negative: #a8322a;
+  --negative-bg: #f5dcd6;          /* texte négatif : 5,1:1 */
+
+  --chart-1: #4a2c1d;              /* Chocolat */
+  --chart-2: #9a5f2e;              /* Cuivre */
+  --chart-3: #d9a066;              /* Caramel */
+  --chart-4: #1f130e;              /* Espresso */
+  --chart-5: #c9b293;              /* Sable foncé */
+
+  --sidebar: #f4ebdd;
+  --sidebar-foreground: #4a2c1d;
+  --sidebar-primary: #4a2c1d;
+  --sidebar-primary-foreground: #f4ebdd;
+  --sidebar-accent: #e4d5c0;
+  --sidebar-accent-foreground: #4a2c1d;
+  --sidebar-border: #e4d5c0;
+  --sidebar-ring: #9a5f2e;
+}
+
+/* --- Thème sombre : fond espresso, texte crème, accent caramel --- */
+.dark {
+  --background: #1f130e;           /* Espresso */
+  --foreground: #f4ebdd;           /* Crème : 15,4:1 */
+  --heading: #f4ebdd;
+  --card: #2b1c15;
+  --card-foreground: #f4ebdd;
+  --popover: #2b1c15;
+  --popover-foreground: #f4ebdd;
+  --primary: #d9a066;              /* bouton Caramel */
+  --primary-foreground: #1f130e;   /* 7,9:1 */
+  --secondary: #4a2c1d;            /* Chocolat */
+  --secondary-foreground: #f4ebdd;
+  --muted: #3a261c;
+  --muted-foreground: #c4ae95;     /* 7,7:1 sur la carte */
+  --accent: #3a261c;
+  --accent-foreground: #f4ebdd;
+  --destructive: #e8806f;
+  --border: #4a2c1d;               /* Chocolat */
+  --input: #8a6a52;                /* 3,3:1 */
+  --ring: #d9a066;                 /* Caramel */
+  --brand: #d9a066;
+  --ring-mark: #f4ebdd;
+
+  --positive: #8fbf87;             /* 8,6:1 */
+  --positive-bg: #22341f;
+  --negative: #e8806f;             /* 6,7:1 */
+  --negative-bg: #3a1a15;
+
+  --chart-1: #f4ebdd;
+  --chart-2: #d9a066;
+  --chart-3: #9a5f2e;
+  --chart-4: #e4d5c0;
+  --chart-5: #6e5444;
+
+  --sidebar: #2b1c15;
+  --sidebar-foreground: #f4ebdd;
+  --sidebar-primary: #d9a066;
+  --sidebar-primary-foreground: #1f130e;
+  --sidebar-accent: #4a2c1d;
+  --sidebar-accent-foreground: #f4ebdd;
+  --sidebar-border: #4a2c1d;
+  --sidebar-ring: #d9a066;
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  html {
+    @apply font-sans;
+    -webkit-font-smoothing: antialiased;
+  }
+  body {
+    @apply bg-background text-foreground;
+    font-size: 15px;
+    line-height: 22px;
+  }
+  h1,
+  h2,
+  h3 {
+    @apply font-heading text-heading;
+  }
+  button:not(:disabled),
+  [role="button"]:not(:disabled) {
+    cursor: pointer;
   }
 }
 
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+/* --- Styles typographiques (classes type-*) --- */
+
+/* Libre Baskerville Bold : titres */
+@utility type-display {
+  font-family: var(--font-heading);
+  font-size: 40px;
+  line-height: 50px;
+  font-weight: 700;
+}
+@utility type-h1 {
+  font-family: var(--font-heading);
+  font-size: 30px;
+  line-height: 40px;
+  font-weight: 700;
+}
+@utility type-h2 {
+  font-family: var(--font-heading);
+  font-size: 22px;
+  line-height: 30px;
+  font-weight: 700;
+}
+@utility type-h3 {
+  font-family: var(--font-heading);
+  font-size: 18px;
+  line-height: 26px;
+  font-weight: 700;
+}
+/* Sur-titre de section : « 1 · COULEURS » (serif, capitales espacées, accent) */
+@utility type-overline {
+  font-family: var(--font-heading);
+  font-size: 13px;
+  line-height: 18px;
+  font-weight: 400;
+  letter-spacing: 0.24em;
+  text-transform: uppercase;
+  color: var(--brand);
+}
+
+/* Pacifico : « Flow » et UN mot-clé par écran, jamais en texte courant */
+@utility type-script {
+  font-family: var(--font-script);
+  font-weight: 400;
+  color: var(--brand);
+}
+
+/* Inter : interface, tableaux et chiffres */
+@utility type-eyebrow {
+  font-family: var(--font-sans);
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: 500;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+@utility type-body {
+  font-family: var(--font-sans);
+  font-size: 15px;
+  line-height: 22px;
+  font-weight: 400;
+}
+@utility type-body-strong {
+  font-family: var(--font-sans);
+  font-size: 15px;
+  line-height: 22px;
+  font-weight: 600;
+}
+@utility type-small {
+  font-family: var(--font-sans);
+  font-size: 13px;
+  line-height: 18px;
+  font-weight: 400;
+}
+@utility type-label {
+  font-family: var(--font-sans);
+  font-size: 13px;
+  line-height: 18px;
+  font-weight: 600;
+}
+/* Montants : Inter gras, chiffres tabulaires */
+@utility type-amount-xl {
+  font-family: var(--font-sans);
+  font-size: 36px;
+  line-height: 44px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  font-variant-numeric: tabular-nums;
+}
+@utility type-amount {
+  font-family: var(--font-sans);
+  font-size: 14px;
+  line-height: 22px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+@utility type-code {
+  font-family: var(--font-sans);
+  font-size: 13px;
+  line-height: 18px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.02em;
+}
+
+/* Titre de section : sur-titre serif + filet sable */
+@utility section-title {
+  font-family: var(--font-heading);
+  font-size: 13px;
+  line-height: 18px;
+  letter-spacing: 0.24em;
+  text-transform: uppercase;
+  color: var(--brand);
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--border);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
 }
