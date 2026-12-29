@@ -30,7 +30,7 @@ export function ForgotPasswordForm() {
       </SubmitButton>
       <Link
         href="/connexion"
-        className="type-small inline-flex min-h-10 items-center gap-1.5 justify-self-center font-medium text-brand underline-offset-4 hover:underline"
+        className="text-[0.9375rem] inline-flex min-h-10 items-center gap-1.5 justify-self-center font-medium text-brand underline-offset-4 hover:underline"
       >
         <ArrowLeft aria-hidden className="size-4" />
         Retour à la connexion

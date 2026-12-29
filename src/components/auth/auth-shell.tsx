@@ -45,10 +45,10 @@ export function AuthShell({
   children: ReactNode;
 }) {
   return (
-    <div className="flex h-dvh flex-col overflow-hidden lg:grid lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
+    <div className="flex h-dvh flex-col overflow-hidden lg:grid lg:grid-cols-[minmax(0,5fr)_minmax(0,8fr)]">
       {/* Bandeau de marque */}
       <aside className="dark relative isolate flex shrink-0 flex-col overflow-hidden bg-background px-6 py-6 sm:px-10 lg:justify-between lg:px-14 lg:py-12">
-        <RingsMotif className="-right-24 -bottom-16 -z-10 w-[22rem] opacity-60 lg:-right-32 lg:-bottom-36 lg:w-[30rem] lg:opacity-100" />
+        <RingsMotif className="-right-24 -bottom-16 -z-10 w-[22rem] opacity-60 lg:-right-48 lg:-bottom-36 lg:w-[30rem] lg:opacity-100" />
 
         <Logo size="md" className="lg:hidden" />
         <Logo size="lg" withTagline className="auth-fit hidden lg:inline-flex" />
@@ -78,15 +78,15 @@ export function AuthShell({
 
       {/* Formulaire */}
       <main className="flex min-h-0 flex-1 flex-col items-center justify-start overflow-y-auto bg-card px-4 py-4 sm:px-10 sm:py-8 lg:justify-center lg:py-6">
-        <div className="auth-fit w-full max-w-md">
-          <div className="rounded-xl border border-sable bg-background px-6 py-8 sm:px-10 sm:py-10">
+        <div className="auth-fit w-full max-w-xl">
+          <div className="rounded-xl border border-sable bg-background px-6 py-8 sm:px-12 sm:py-11">
             {icon && <div className="mb-6">{icon}</div>}
-            <p className="type-overline">{overline}</p>
-            <h1 className="type-h1 mt-3 text-heading">{title}</h1>
-            {description && <div className="type-body mt-3 text-muted-foreground">{description}</div>}
+            <p className="type-overline text-[0.9375rem]">{overline}</p>
+            <h1 className="type-h1 mt-3 text-heading sm:text-[2.5rem] sm:leading-[3rem]">{title}</h1>
+            {description && <div className="mt-3 text-base leading-relaxed text-muted-foreground sm:text-lg">{description}</div>}
             <div className="mt-8">{children}</div>
           </div>
-          {footer && <div className="type-small mt-5 px-2 text-center text-muted-foreground">{footer}</div>}
+          {footer && <div className="mt-5 px-2 text-center text-[0.9375rem] text-muted-foreground">{footer}</div>}
         </div>
       </main>
     </div>

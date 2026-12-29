@@ -41,7 +41,7 @@ export function LoginForm() {
         aside={
           <Link
             href="/mot-de-passe-oublie"
-            className="type-small font-medium text-brand underline-offset-4 hover:underline"
+            className="text-[0.9375rem] font-medium text-brand underline-offset-4 hover:underline"
           >
             Mot de passe oublié ?
           </Link>
