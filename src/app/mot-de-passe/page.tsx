@@ -8,7 +8,7 @@ export const metadata: Metadata = { title: "Nouveau mot de passe" };
 // ou de réinitialisation, qui ouvre une session temporaire.
 export default function NewPasswordPage() {
   return (
-    <AuthShell title="Choisissez votre mot de passe" description="Il vous servira à vous connecter à BloomFlow.">
+    <AuthShell overline="Accès au compte" title="Choisissez votre mot de passe" description="Il vous servira à vous connecter à BloomFlow.">
       <NewPasswordForm />
     </AuthShell>
   );

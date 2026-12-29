@@ -327,3 +327,14 @@
     transition-duration: 0.01ms !important;
   }
 }
+
+/*
+ * Écrans d'authentification sans défilement : sur un écran peu haut, le contenu est
+ * réduit d'un bloc (même mise en page, mêmes proportions) au lieu d'être réorganisé.
+ */
+@utility auth-fit {
+  @media (max-height: 820px) { zoom: 0.92; }
+  @media (max-height: 740px) { zoom: 0.85; }
+  @media (max-height: 660px) { zoom: 0.78; }
+  @media (max-height: 580px) { zoom: 0.7; }
+}

@@ -6,7 +6,12 @@ export const metadata: Metadata = { title: "Mot de passe oublié" };
 
 export default function ForgotPasswordPage() {
   return (
-    <AuthShell title="Mot de passe oublié" description="Saisissez votre adresse : vous recevrez un lien pour choisir un nouveau mot de passe.">
+    <AuthShell
+      overline="Accès au compte"
+      title="Mot de passe oublié"
+      description="Saisissez votre adresse : vous recevrez un lien pour choisir un nouveau mot de passe."
+      footer="Le lien n'arrive pas ? Vérifiez vos courriers indésirables, ou contactez le Directeur financier."
+    >
       <ForgotPasswordForm />
     </AuthShell>
   );

@@ -16,14 +16,14 @@ import { cn } from "@/lib/utils";
 
 type FieldChrome = { name: string; label: string; errors?: string[]; hint?: ReactNode; className?: string };
 
-function useIds(name: string, errors?: string[], hint?: ReactNode) {
+export function useIds(name: string, errors?: string[], hint?: ReactNode) {
   const errorId = `${name}-erreur`;
   const hintId = `${name}-aide`;
   const describedBy = [errors?.length ? errorId : null, hint ? hintId : null].filter(Boolean).join(" ") || undefined;
   return { errorId, hintId, describedBy, invalid: errors?.length ? true : undefined };
 }
 
-function Messages({ errors, hint, errorId, hintId }: { errors?: string[]; hint?: ReactNode; errorId: string; hintId: string }) {
+export function Messages({ errors, hint, errorId, hintId }: { errors?: string[]; hint?: ReactNode; errorId: string; hintId: string }) {
   return (
     <>
       {hint && !errors?.length && (
