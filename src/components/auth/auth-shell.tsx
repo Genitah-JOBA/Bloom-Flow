@@ -1,17 +1,16 @@
 import type { ReactNode } from "react";
 import { Landmark, ShieldCheck, Wallet, type LucideIcon } from "lucide-react";
-import { Logo } from "@/components/bloomflow/logo";
+import { Logo, MARK_VIEWBOX, MarkShapes } from "@/components/bloomflow/logo";
 import { cn } from "@/lib/utils";
 
 /**
- * Les deux anneaux de la marque en très grand, comme motif d'arrière-plan.
+ * La marque « OO » en très grand, comme motif d'arrière-plan.
  * Traits pleins, couleurs de la charte, aucun dégradé.
  */
 function RingsMotif({ className }: { className?: string }) {
   return (
-    <svg viewBox="0 0 640 400" fill="none" aria-hidden className={cn("pointer-events-none absolute", className)}>
-      <circle cx="220" cy="200" r="170" stroke="#4a2c1d" strokeWidth="28" />
-      <circle cx="420" cy="200" r="170" stroke="#9a5f2e" strokeWidth="28" />
+    <svg viewBox={MARK_VIEWBOX} aria-hidden className={cn("pointer-events-none absolute", className)}>
+      <MarkShapes colorA="#4a2c1d" colorB="#9a5f2e" />
     </svg>
   );
 }

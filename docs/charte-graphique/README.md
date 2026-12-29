@@ -52,6 +52,7 @@ Les montants s'écrivent en Inter gras avec des chiffres tabulaires (`type-amoun
 
 - Composant React : `<Logo />` dans `src/components/bloomflow/logo.tsx` (« Bl◯◯m » en Libre Baskerville + « Flow » en Pacifico).
 - Icône : `<LogoIcon />`, `src/app/icon.svg` (favicon) et `public/brand/bloomflow-icone.svg`.
+- **Marque « OO »** : deux octogones entrelacés (le 2nd passe dessus en haut, le 1er en bas) et trois petits pixels en haut à droite. La géométrie est générée par `node scripts/brand-mark.mjs`, qui réécrit les SVG ci-dessous et l'icône de l'application.
 - Anneaux seuls : `public/brand/bloomflow-anneaux-fond-clair.svg` et `public/brand/bloomflow-anneaux-fond-sombre.svg`.
 - **Zone de protection** : laissez autour du logo un espace libre au moins égal à la hauteur d'un anneau.
 - **Taille minimale** : 110 px de large à l'écran, 30 mm à l'impression. En dessous, utilisez l'icône aux deux anneaux.
