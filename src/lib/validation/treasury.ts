@@ -60,6 +60,9 @@ export const updateAccountSchema = z.object({
   id: id("un compte"),
   name: accountName,
   type: z.enum(ACCOUNT_TYPES, { error: "Choisissez un type." }),
+  // Modifiables seulement tant que le compte n'a aucun mouvement (vérifié par la base).
+  currency: z.enum(CURRENCIES, { error: "Choisissez une devise." }),
+  initial_balance: amount({ allowZero: true, allowNegative: true }),
 });
 
 export const categorySchema = z.object({

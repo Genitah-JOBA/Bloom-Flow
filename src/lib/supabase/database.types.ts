@@ -48,7 +48,7 @@ export type Database = {
           is_archived: boolean;
         } & Timestamps;
         Insert: { name: string; type: AccountType; currency?: CurrencyCode; initial_balance?: number };
-        Update: { name?: string; type?: AccountType; is_archived?: boolean };
+        Update: { name?: string; type?: AccountType; is_archived?: boolean; currency?: CurrencyCode; initial_balance?: number };
         Relationships: [];
       };
       categories: {

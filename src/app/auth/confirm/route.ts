@@ -18,9 +18,21 @@ export async function GET(request: NextRequest) {
   // N'accepter qu'un chemin interne (évite les redirections ouvertes).
   const next = nextParam.startsWith("/") && !nextParam.startsWith("//") ? nextParam : "/";
 
+  // 1. Modèles d'email personnalisés : lien direct avec token_hash.
   if (tokenHash && type && OTP_TYPES.includes(type)) {
     const supabase = await createClient();
     const { error } = await supabase.auth.verifyOtp({ type, token_hash: tokenHash });
+    if (!error) {
+      return NextResponse.redirect(new URL(next, request.url));
+    }
+  }
+
+  // 2. Modèles par défaut de Supabase (sans SMTP personnalisé) : Supabase vérifie le lien
+  //    puis renvoie ici avec un code PKCE (ex. : « Mot de passe oublié » demandé depuis BloomFlow).
+  const code = searchParams.get("code");
+  if (code) {
+    const supabase = await createClient();
+    const { error } = await supabase.auth.exchangeCodeForSession(code);
     if (!error) {
       return NextResponse.redirect(new URL(next, request.url));
     }

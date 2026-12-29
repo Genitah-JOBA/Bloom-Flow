@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { AuthShell } from "@/components/auth/auth-shell";
+import { EmailLinkHandler } from "@/components/auth/email-link-handler";
 import { LoginForm } from "@/components/auth/login-form";
 import { SetupNotice } from "@/components/auth/setup-notice";
 import { isSupabaseConfigured } from "@/lib/supabase/config";
@@ -11,9 +12,13 @@ export default function SignInPage() {
   return (
     <AuthShell title="Connexion" description="Accès réservé aux collaborateurs d'Oddity in Bloom.">
       {isSupabaseConfigured() ? (
-        <Suspense>
-          <LoginForm />
-        </Suspense>
+        <>
+          {/* Les liens d'invitation (modèle d'email par défaut) arrivent ici avec la session dans l'URL. */}
+          <EmailLinkHandler />
+          <Suspense>
+            <LoginForm />
+          </Suspense>
+        </>
       ) : (
         <SetupNotice />
       )}

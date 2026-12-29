@@ -23,7 +23,7 @@ import {
 } from "@/lib/actions/treasury";
 import type { FormState } from "@/lib/validation/auth";
 import { ACCOUNT_TYPE_LABELS, ACCOUNT_TYPES, CURRENCIES } from "@/lib/validation/treasury";
-import type { AccountType, CategoryType } from "@/lib/supabase/database.types";
+import type { AccountType, CategoryType, CurrencyCode } from "@/lib/supabase/database.types";
 
 const TYPE_OPTIONS = ACCOUNT_TYPES.map((t) => ({ value: t, label: ACCOUNT_TYPE_LABELS[t] }));
 const CURRENCY_OPTIONS = CURRENCIES.map((c) => ({
@@ -71,7 +71,7 @@ export function CreateAccountForm() {
           options={CURRENCY_OPTIONS}
           defaultValue={v.currency ?? "MGA"}
           errors={state.fieldErrors?.currency}
-          hint="Non modifiable ensuite."
+          hint="Modifiable tant que le compte n'a aucun mouvement."
         />
         <AmountField
           name="initial_balance"
@@ -79,7 +79,7 @@ export function CreateAccountForm() {
           currency=""
           defaultValue={v.initial_balance ?? "0"}
           errors={state.fieldErrors?.initial_balance}
-          hint="Solde à la date d'ouverture dans BloomFlow. Non modifiable ensuite."
+          hint="Solde à la date d'ouverture dans BloomFlow. Modifiable tant que le compte n'a aucun mouvement."
         />
       </div>
       <div>
@@ -92,7 +92,11 @@ export function CreateAccountForm() {
   );
 }
 
-export function EditAccountDialog({ account }: { account: { id: string; name: string; type: AccountType } }) {
+export function EditAccountDialog({
+  account,
+}: {
+  account: { id: string; name: string; type: AccountType; currency: CurrencyCode; initial_balance: number };
+}) {
   const [open, setOpen] = useState(false);
   const [state, action] = useActionState<FormState, FormData>(async (prev, formData) => {
     const result = await updateAccount(prev, formData);
@@ -110,13 +114,30 @@ export function EditAccountDialog({ account }: { account: { id: string; name: st
       <DialogContent>
         <DialogHeader>
           <DialogTitle>Modifier le compte</DialogTitle>
-          <DialogDescription>La devise et le solde initial restent figés.</DialogDescription>
+          <DialogDescription>
+            La devise et le solde initial ne sont modifiables que tant que le compte n&apos;a aucun mouvement.
+          </DialogDescription>
         </DialogHeader>
         <form action={action} className="grid gap-4" noValidate>
           <input type="hidden" name="id" value={account.id} />
           <FormMessage message={state.ok ? undefined : state.message} />
           <Field name="name" label="Nom" defaultValue={state.values?.name ?? account.name} errors={state.fieldErrors?.name} />
           <SelectField name="type" label="Type" options={TYPE_OPTIONS} defaultValue={state.values?.type ?? account.type} />
+          <SelectField
+            name="currency"
+            label="Devise"
+            options={CURRENCY_OPTIONS}
+            defaultValue={state.values?.currency ?? account.currency}
+            errors={state.fieldErrors?.currency}
+          />
+          <AmountField
+            name="initial_balance"
+            label="Solde initial"
+            currency=""
+            defaultValue={state.values?.initial_balance ?? String(account.initial_balance).replace(".", ",")}
+            errors={state.fieldErrors?.initial_balance}
+            hint="Solde réel à la date d'ouverture dans BloomFlow."
+          />
           <DialogFooter>
             <SubmitButton pendingLabel="Enregistrement…">Enregistrer</SubmitButton>
           </DialogFooter>

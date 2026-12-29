@@ -77,7 +77,9 @@ async function AccountsSection() {
                   </TableCell>
                   <TableCell className="type-amount text-right">{formatAmount(a.balance, { currency: a.currency })}</TableCell>
                   <TableCell className="text-right whitespace-nowrap">
-                    <EditAccountDialog account={{ id: a.id, name: a.name, type: a.type }} />
+                    <EditAccountDialog
+                      account={{ id: a.id, name: a.name, type: a.type, currency: a.currency, initial_balance: Number(a.initial_balance) }}
+                    />
                     <ArchiveButton kind="account" id={a.id} name={a.name} archived={a.is_archived} />
                   </TableCell>
                 </TableRow>

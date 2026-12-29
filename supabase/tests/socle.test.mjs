@@ -2,10 +2,12 @@
 // Les schémas Supabase auth et storage sont remplacés par des substituts minimaux.
 // Lancer : npm run test:db
 import { PGlite } from "@electric-sql/pglite";
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 
-const migrationPath = process.argv[2] ?? new URL("../migrations/20261220000100_socle.sql", import.meta.url);
-const migration = readFileSync(migrationPath, "utf8");
+// Toutes les migrations, dans l’ordre de leur nom (horodatage).
+const migrationsDir = new URL("../migrations/", import.meta.url);
+const migrations = readdirSync(migrationsDir).filter((f) => f.endsWith(".sql")).sort()
+  .map((f) => readFileSync(new URL(f, migrationsDir), "utf8"));
 const db = new PGlite();
 
 const stubs = `
@@ -69,7 +71,7 @@ async function ko(label, who, sql, pattern) {
 const bal = async (name) => Number((await q(`select balance from public.accounts where name = '${name}'`))[0].balance);
 
 await db.exec(stubs);
-await db.exec(migration);
+for (const sql of migrations) await db.exec(sql);
 console.log("Migration appliquée.\n");
 
 console.log("Profils");
@@ -97,7 +99,9 @@ await ok("l'admin crée des comptes (solde = solde initial)", "admin", `
    ('Compte EUR', 'bank', 'EUR', 2000, 0)
   returning name, balance`, (r) => Number(r[0].balance) === 1000000);
 await ko("le solde n'est pas modifiable via l'API", "admin", `update public.accounts set balance = 1 where name = 'Caisse'`, /permission/);
-await ko("la devise d'un compte est figée", "postgres", `update public.accounts set currency = 'EUR' where name = 'Caisse'`, /devise/);
+await ok("compte vierge : solde initial modifiable, le solde suit", "admin", `update public.accounts set initial_balance = 1000000 where name = 'MVola' returning balance`, (r) => Number(r[0].balance) === 1000000);
+await ok("compte vierge : devise modifiable", "admin", `update public.accounts set currency = 'USD' where name = 'MVola' returning currency`, (r) => r[0].currency === "USD");
+await db.exec(`update public.accounts set currency = 'MGA', initial_balance = 300000 where name = 'MVola'`);
 await ko("le DG ne crée pas de compte", "dg", `insert into public.accounts (name, type) values ('X', 'cash')`, /row-level security/);
 await ok("le DG voit les soldes", "dg", `select * from public.accounts`, (r) => r.length === 4);
 await ok("l'Investisseur ne voit pas les soldes", "inv", `select * from public.accounts`, (r) => r.length === 0);
@@ -171,6 +175,8 @@ await ko("virement entre devises différentes refusé", "admin", `
   insert into public.transactions (account_id, target_account_id, type, amount) values ('${banque}', '${eur}', 'transfer', 10)`, /même devise/);
 await ko("virement avec catégorie refusé", "admin", `
   insert into public.transactions (account_id, target_account_id, category_id, type, amount) values ('${banque}', '${caisse}', '${fourn}', 'transfer', 10)`, /category_required/);
+await ko("compte avec mouvements : solde initial figé", "admin", `update public.accounts set initial_balance = 1 where name = 'Caisse'`, /déjà des mouvements/);
+await ko("compte avec mouvements : devise figée", "postgres", `update public.accounts set currency = 'EUR' where name = 'Caisse'`, /déjà des mouvements/);
 await ok("contre-passation de la dépense validée : caisse recréditée", "admin", `
   insert into public.transactions (account_id, category_id, type, amount, reverses_id, notes)
   values ('${caisse}', '${fourn}', 'expense', 120000, '${d1.id}', 'Erreur de saisie') returning id`);
