@@ -1,4 +1,5 @@
-import { ArrowDownLeft, ArrowLeftRight, ArrowUpRight, Undo2 } from "lucide-react";
+import { ArrowDownLeft, ArrowLeftRight, ArrowUpRight, Paperclip, Undo2 } from "lucide-react";
+import { Badge } from "@/components/ui/badge";
 import { formatAmount, formatDate } from "@/lib/format";
 import type { TransactionView } from "@/lib/data/treasury";
 import type { TransactionType } from "@/lib/supabase/database.types";
@@ -60,4 +61,20 @@ export function AccountFlow({ transaction }: { transaction: TransactionView }) {
 
 export function TransactionDate({ value }: { value: string }) {
   return <time dateTime={value} className="whitespace-nowrap tabular-nums">{formatDate(value)}</time>;
+}
+
+/** Dépense validée (non contre-passée) dont le reçu reste à joindre après l'achat. */
+export function isMissingReceipt(
+  t: Pick<TransactionView, "type" | "status" | "receipt_path" | "reverses_id" | "reversed_by_id">,
+): boolean {
+  return t.type === "expense" && t.status === "approved" && !t.receipt_path && !t.reverses_id && !t.reversed_by_id;
+}
+
+export function MissingReceiptBadge() {
+  return (
+    <Badge variant="pending">
+      <Paperclip aria-hidden data-icon="inline-start" />
+      Justificatif manquant
+    </Badge>
+  );
 }

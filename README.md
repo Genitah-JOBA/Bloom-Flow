@@ -11,7 +11,7 @@ Portail interne d'Oddity in Bloom : trésorerie (Caisse, Banque, Mobile Money), 
 | Phase | Contenu | État |
 |---|---|---|
 | 1 | Socle : schéma SQL, triggers de solde et d'audit, RLS, buckets, connexion | **Livrée** |
-| 2 | Trésorerie et validation des dépenses : comptes et catégories, demandes avec justificatif, file de validation, entrées, virements, contre-passation, journal filtrable | **Livrée** (à tester sur un vrai Supabase) |
+| 2 | Trésorerie et validation des dépenses : comptes et catégories, demandes de dépense (reçu joint après validation), file de validation, entrées, virements, contre-passation, journal filtrable | **Livrée** (à tester sur un vrai Supabase) |
 | 3 | Facturation, devis et clients | À venir |
 | 4 | Tableau de bord, exports, mise en production | À venir |
 
@@ -23,6 +23,7 @@ Portail interne d'Oddity in Bloom : trésorerie (Caisse, Banque, Mobile Money), 
 2. Dans **SQL Editor**, exécutez dans l'ordre :
    - [supabase/migrations/20261220000100_socle.sql](supabase/migrations/20261220000100_socle.sql) : tables, triggers, RLS et buckets ;
    - [supabase/migrations/20261229000100_solde_initial_modifiable.sql](supabase/migrations/20261229000100_solde_initial_modifiable.sql) : solde initial modifiable tant que le compte n'a aucun mouvement ;
+   - [supabase/migrations/20261229000200_recu_apres_validation.sql](supabase/migrations/20261229000200_recu_apres_validation.sql) : le reçu se joint après la validation ;
    - [supabase/seed.sql](supabase/seed.sql) : comptes Caisse, Banque, MVola, Orange Money et Airtel Money, plus les catégories de départ.
 3. Dans **Authentication > Sign In / Providers**, **désactivez « Allow new users to sign up »**. BloomFlow est réservé aux collaborateurs : les comptes sont créés sur invitation uniquement.
 4. Dans **Authentication > URL Configuration**, renseignez l'URL du site (`http://localhost:3000` en développement) et ajoutez `http://localhost:3000/auth/confirm` aux URL de redirection.
@@ -80,7 +81,7 @@ Ces permissions sont appliquées à trois niveaux :
 - **Circuit des dépenses** : `draft` → `pending_approval` → `approved` | `rejected`.
   - Un brouillon n'est modifiable et supprimable que par son créateur.
   - Une demande en attente est verrouillée ; seul le Directeur financier la valide ou la rejette, et un rejet exige un motif.
-- **Justificatif** : obligatoire pour une dépense, déposé dans le dossier de son auteur (bucket privé `receipts`, JPG, PNG ou PDF, 5 Mo maximum).
+- **Justificatif** : facultatif au moment de la demande, puisqu'on demande l'accord avant d'acheter. Après validation (le compte est débité), seul le demandeur peut joindre le reçu, une seule fois, sans rien modifier d'autre. Tant qu'il manque, la dépense porte le badge « Justificatif manquant », et le Directeur financier la retrouve sur la page Validation. Le fichier est déposé dans le dossier de son auteur (bucket privé `receipts`, JPG, PNG ou PDF, 5 Mo maximum).
 - **Virements internes** : un débit et un crédit simultanés, uniquement entre comptes de même devise.
 - **Inaltérabilité** :
   - une transaction approuvée ne se modifie ni ne se supprime ; on la corrige par contre-passation (`reverses_id`) ;
@@ -96,13 +97,13 @@ Ces permissions sont appliquées à trois niveaux :
 | `npm run dev` | Serveur de développement |
 | `npm run build` | Build de production |
 | `npm run lint` | ESLint |
-| `npm run test:db` | Teste la migration et les règles ci-dessus (65 vérifications). Tourne sur PGlite, une version de PostgreSQL qui s'exécute localement, sans Supabase ni Docker. |
+| `npm run test:db` | Teste la migration et les règles ci-dessus (77 vérifications). Tourne sur PGlite, une version de PostgreSQL qui s'exécute localement, sans Supabase ni Docker. |
 
 ## Structure
 
 ```
 supabase/
-  migrations/   schéma SQL (Phase 1)
+  migrations/   schéma SQL, à exécuter dans l'ordre des noms
   seed.sql      données de départ
   tests/        tests de la base (PGlite)
 src/

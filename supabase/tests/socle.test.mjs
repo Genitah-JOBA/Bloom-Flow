@@ -117,9 +117,28 @@ const caisse = await acc("Caisse"), banque = await acc("Banque BOA"), eur = awai
 const fourn = await cat("Fournitures"), ventes = await cat("Ventes");
 
 console.log("\nCircuit de validation des dépenses");
-await ko("dépense sans justificatif refusée", "dg", `
-  insert into public.transactions (account_id, category_id, type, amount, status)
-  values ('${caisse}', '${fourn}', 'expense', 100000, 'draft')`, /receipt_required/);
+// Le reçu se joint après validation (migration 20261229000200) : la demande peut partir sans reçu.
+const mvola = await acc("MVola");
+const [pre] = (await ok("demande sans justificatif acceptée (accord préalable)", "dg", `
+  insert into public.transactions (account_id, category_id, type, amount, status, notes)
+  values ('${mvola}', '${fourn}', 'expense', 100000, 'pending_approval', 'Achat prévu') returning id`)) ?? [];
+await ok("l'admin valide la demande sans reçu : MVola débité", "admin", `
+  update public.transactions set status = 'approved' where id = '${pre.id}' returning id`, (r) => r.length === 1);
+if ((await bal("MVola")) !== 200000) { fail++; console.log("  ✗ MVola après validation =", await bal("MVola")); } else pass++;
+await ok("un autre collaborateur ne peut pas joindre le reçu (0 ligne)", "cto", `
+  update public.transactions set receipt_path = '${U.cto}/r.jpg' where id = '${pre.id}' returning id`, (r) => r.length === 0);
+await ok("le Directeur financier ne joint pas le reçu à la place du demandeur (0 ligne)", "admin", `
+  update public.transactions set receipt_path = '${U.admin}/r.jpg' where id = '${pre.id}' returning id`, (r) => r.length === 0);
+await ko("le demandeur ne modifie que le reçu", "dg", `
+  update public.transactions set receipt_path = '${U.dg}/r.jpg', amount = 1 where id = '${pre.id}'`, /seul le justificatif/);
+await ko("le reçu doit être dans le dossier du demandeur", "dg", `
+  update public.transactions set receipt_path = '${U.cto}/r.jpg' where id = '${pre.id}'`, /propre dossier/);
+await ok("le demandeur joint le reçu après l'achat", "dg", `
+  update public.transactions set receipt_path = '${U.dg}/recu-achat.jpg' where id = '${pre.id}' returning receipt_path`,
+  (r) => r[0]?.receipt_path === `${U.dg}/recu-achat.jpg`);
+if ((await bal("MVola")) !== 200000) { fail++; console.log("  ✗ MVola modifié par l'ajout du reçu"); } else pass++;
+await ok("une fois joint, le reçu est figé (0 ligne)", "dg", `
+  update public.transactions set receipt_path = '${U.dg}/autre.jpg' where id = '${pre.id}' returning id`, (r) => r.length === 0);
 await ko("justificatif hors de son dossier refusé", "dg", `
   insert into public.transactions (account_id, category_id, type, amount, receipt_path)
   values ('${caisse}', '${fourn}', 'expense', 100000, '${U.cto}/recu.jpg')`, /propre dossier/);
@@ -142,7 +161,7 @@ await ok("le DG modifie puis soumet son brouillon", "dg", `
 await ok("une demande soumise est verrouillée pour son créateur (0 ligne)", "dg", `
   update public.transactions set amount = 1 where id = '${d1.id}' returning id`, (r) => r.length === 0);
 await ok("le CTO ne voit pas les demandes du DG", "cto", `select * from public.transactions`, (r) => r.length === 0);
-await ok("l'Investisseur voit toutes les transactions", "inv", `select * from public.transactions`, (r) => r.length === 1);
+await ok("l'Investisseur voit toutes les transactions", "inv", `select * from public.transactions`, (r) => r.length === 2);
 await ok("l'Investisseur ne peut rien modifier (0 ligne)", "inv", `update public.transactions set status = 'approved' where id = '${d1.id}' returning id`, (r) => r.length === 0);
 await ko("l'admin ne modifie pas le montant d'une demande", "admin", `update public.transactions set amount = 1, status = 'approved' where id = '${d1.id}'`, /contenu/);
 await ko("rejet sans motif refusé", "admin", `update public.transactions set status = 'rejected' where id = '${d1.id}'`, /rejection_reason/);

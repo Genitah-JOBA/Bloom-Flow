@@ -5,6 +5,8 @@ import { Suspense } from "react";
 import { ArrowLeft } from "lucide-react";
 import { Flash } from "@/components/app/flash";
 import { PageHeader, TableSkeleton } from "@/components/app/page-header";
+import { isMissingReceipt } from "@/components/bloomflow/transaction-parts";
+import { AttachReceiptForm } from "@/components/treasury/attach-receipt-form";
 import { ExpenseForm } from "@/components/treasury/expense-form";
 import { accountOptions, categoryOptions } from "@/components/treasury/options";
 import { DeleteDraftButton } from "@/components/treasury/transaction-actions";
@@ -28,6 +30,7 @@ export default function ExpensePage({ params, searchParams }: PageProps<"/depens
           messages={{
             soumise: "Demande soumise : le Directeur financier va l'examiner.",
             enregistree: "Brouillon enregistré.",
+            justifiee: "Justificatif enregistré. Merci !",
           }}
         />
       </Suspense>
@@ -75,6 +78,7 @@ async function Expense({ params }: { params: Promise<{ id: string }> }) {
   return (
     <div className="grid max-w-3xl gap-8">
       <PageHeader overline="Demande de dépense" title={transaction.notes?.split("\n")[0]?.slice(0, 80) || "Demande"} />
+      {isMissingReceipt(transaction) && <AttachReceiptForm id={transaction.id} userId={user.id} />}
       <TransactionDetail transaction={transaction} />
     </div>
   );

@@ -194,3 +194,70 @@ export async function getPendingExpenses(): Promise<TransactionView[]> {
   ]);
   return (data ?? []).map((r) => toView(r, maps, new Map()));
 }
+
+/** Dépenses validées dont le reçu n'a pas encore été joint (hors dépenses contre-passées). */
+export async function getMissingReceipts(): Promise<TransactionView[]> {
+  const supabase = await createClient();
+  const [{ data }, maps] = await Promise.all([
+    supabase
+      .from("transactions")
+      .select("*")
+      .eq("type", "expense")
+      .eq("status", "approved")
+      .is("receipt_path", null)
+      .is("reverses_id", null)
+      .order("approved_at", { ascending: true }),
+    lookups(),
+  ]);
+  const rows = data ?? [];
+  if (!rows.length) return [];
+  const { data: reversals } = await supabase
+    .from("transactions")
+    .select("reverses_id")
+    .in("reverses_id", rows.map((r) => r.id));
+  const reversed = new Set((reversals ?? []).map((r) => r.reverses_id));
+  return rows.filter((r) => !reversed.has(r.id)).map((r) => toView(r, maps, new Map()));
+}
+
+/** Demandes de dépense déjà tranchées (validées ou rejetées), la décision la plus récente d'abord. */
+export async function getDecidedExpenses(
+  status: "approved" | "rejected",
+  page = 1,
+): Promise<{ rows: TransactionView[]; total: number; page: number; pageCount: number }> {
+  const supabase = await createClient();
+  const [{ data, count }, maps] = await Promise.all([
+    supabase
+      .from("transactions")
+      .select("*", { count: "exact" })
+      .eq("type", "expense")
+      .eq("status", status)
+      .is("reverses_id", null)
+      .order("approved_at", { ascending: false })
+      .range((page - 1) * PAGE_SIZE, page * PAGE_SIZE - 1),
+    lookups(),
+  ]);
+  const rows = data ?? [];
+  const reversedBy = await reversalsOf(rows.map((r) => r.id));
+  const total = count ?? rows.length;
+  return {
+    rows: rows.map((r) => toView(r, maps, reversedBy)),
+    total,
+    page,
+    pageCount: Math.max(1, Math.ceil(total / PAGE_SIZE)),
+  };
+}
+
+/** Nombre de demandes par onglet de la page Validation. */
+export async function getApprovalCounts() {
+  const supabase = await createClient();
+  const count = (status: "pending_approval" | "approved" | "rejected") =>
+    supabase
+      .from("transactions")
+      .select("id", { count: "exact", head: true })
+      .eq("type", "expense")
+      .eq("status", status)
+      .is("reverses_id", null)
+      .then(({ count }) => count ?? 0);
+  const [pending, approved, rejected] = await Promise.all([count("pending_approval"), count("approved"), count("rejected")]);
+  return { pending, approved, rejected };
+}

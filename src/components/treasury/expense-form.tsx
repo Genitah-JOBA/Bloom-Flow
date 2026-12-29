@@ -89,7 +89,10 @@ export function ExpenseForm({
         errors={state.fieldErrors?.notes}
       />
 
-      <ReceiptUpload userId={userId} defaultPath={v.receipt_path || initial?.receipt_path} errors={state.fieldErrors?.receipt_path} />
+      <ReceiptUpload userId={userId} defaultPath={v.receipt_path || initial?.receipt_path} errors={state.fieldErrors?.receipt_path}
+        label="Pièce justificative (facultative à ce stade)"
+        hint="Si l'achat est déjà fait, joignez le reçu maintenant. Sinon, vous le joindrez après la validation, une fois l'achat effectué. JPG, PNG ou PDF, 5 Mo au maximum."
+      />
 
       <div className="flex flex-wrap gap-3 border-t pt-6">
         <SubmitButton name="intent" value="submit" pendingLabel="Envoi…">

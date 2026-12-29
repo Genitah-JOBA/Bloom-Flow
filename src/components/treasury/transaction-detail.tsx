@@ -5,6 +5,8 @@ import { StatusBadge } from "@/components/bloomflow/status-badge";
 import {
   AccountFlow,
   CategoryChip,
+  isMissingReceipt,
+  MissingReceiptBadge,
   TransactionAmount,
   TransactionDate,
   TransactionTypeLabel,
@@ -42,7 +44,10 @@ export function TransactionDetail({ transaction: t }: { transaction: Transaction
           </p>
           <TransactionAmount transaction={t} className="type-amount-xl mt-2 block text-heading" />
         </div>
-        <StatusBadge status={t.status} />
+        <div className="flex flex-wrap gap-2">
+          <StatusBadge status={t.status} />
+          {isMissingReceipt(t) && <MissingReceiptBadge />}
+        </div>
       </div>
 
       <dl className="border-t">
@@ -60,6 +65,13 @@ export function TransactionDetail({ transaction: t }: { transaction: Transaction
         <Row label={t.type === "expense" ? "Motif" : "Notes"}>
           <span className="whitespace-pre-line">{t.notes || "—"}</span>
         </Row>
+        {t.type === "expense" && !t.receipt_path && !t.reverses_id && (
+          <Row label="Pièce justificative">
+            <span className="text-muted-foreground">
+              {t.status === "approved" ? "Pas encore jointe : le demandeur la joint après l'achat." : "Pas encore jointe."}
+            </span>
+          </Row>
+        )}
         {t.receipt_path && (
           <Row label="Pièce justificative">
             <a

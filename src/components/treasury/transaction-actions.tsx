@@ -94,8 +94,13 @@ export function ApprovalActions({ id, label }: { id: string; label: string }) {
               <FormMessage message={rejectState.ok ? undefined : rejectState.message} />
               <TextareaField
                 name="rejection_reason"
-                label="Motif du rejet"
+                label="Motif du rejet (obligatoire)"
                 rows={3}
+                required
+                minLength={3}
+                maxLength={500}
+                placeholder="Ex. : montant trop élevé, demandez un second devis"
+                hint="Expliquez pourquoi : le demandeur verra ce motif sur sa demande."
                 defaultValue={rejectState.values?.rejection_reason}
                 errors={rejectState.fieldErrors?.rejection_reason}
               />

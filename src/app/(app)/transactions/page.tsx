@@ -7,6 +7,8 @@ import { StatusBadge } from "@/components/bloomflow/status-badge";
 import {
   AccountFlow,
   CategoryChip,
+  isMissingReceipt,
+  MissingReceiptBadge,
   TransactionAmount,
   TransactionDate,
   TransactionTypeLabel,
@@ -207,7 +209,10 @@ async function Journal({ searchParams }: { searchParams: SearchParams }) {
                     <TransactionAmount transaction={t} />
                   </TableCell>
                   <TableCell>
-                    <StatusBadge status={t.status} />
+                    <div className="flex flex-wrap gap-1.5">
+                      <StatusBadge status={t.status} />
+                      {isMissingReceipt(t) && <MissingReceiptBadge />}
+                    </div>
                   </TableCell>
                   {seesAll && <TableCell className="whitespace-nowrap">{t.created_by.name}</TableCell>}
                 </TableRow>

@@ -5,7 +5,7 @@ import { Plus } from "lucide-react";
 import { Flash } from "@/components/app/flash";
 import { EmptyState, PageHeader, TableSkeleton } from "@/components/app/page-header";
 import { StatusBadge } from "@/components/bloomflow/status-badge";
-import { CategoryChip, TransactionAmount, TransactionDate } from "@/components/bloomflow/transaction-parts";
+import { CategoryChip, TransactionAmount, TransactionDate, isMissingReceipt, MissingReceiptBadge } from "@/components/bloomflow/transaction-parts";
 import { Button } from "@/components/ui/button";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { requirePermission } from "@/lib/auth/dal";
@@ -46,7 +46,7 @@ async function MyExpenses() {
   if (!rows.length) {
     return (
       <EmptyState title="Aucune demande pour l'instant">
-        Créez une demande, joignez la photo du reçu, puis soumettez-la au Directeur financier.
+        Créez une demande et soumettez-la au Directeur financier. Après validation et achat, joignez le reçu.
       </EmptyState>
     );
   }
@@ -83,7 +83,10 @@ async function MyExpenses() {
                 <TransactionAmount transaction={t} />
               </TableCell>
               <TableCell>
-                <StatusBadge status={t.status} />
+                <div className="flex flex-wrap gap-1.5">
+                  <StatusBadge status={t.status} />
+                  {isMissingReceipt(t) && <MissingReceiptBadge />}
+                </div>
               </TableCell>
             </TableRow>
           ))}

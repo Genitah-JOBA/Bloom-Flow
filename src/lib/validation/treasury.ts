@@ -84,8 +84,18 @@ export const expenseSchema = z.object({
     .trim()
     .min(3, { error: "Décrivez le motif de la dépense." })
     .max(1000, { error: "1 000 caractères au maximum." }),
-  receipt_path: z.string().min(1, { error: "Joignez la pièce justificative (photo du reçu ou facture PDF)." }),
+  // Facultatif : on demande l'accord avant d'acheter ; le reçu se joint après validation.
+  receipt_path: z
+    .string()
+    .optional()
+    .transform((s) => (s ? s : null)),
   intent: z.enum(["draft", "submit"]),
+});
+
+/** Ajout du reçu sur une dépense validée (après l'achat). */
+export const attachReceiptSchema = z.object({
+  id: id("une dépense"),
+  receipt_path: z.string().min(1, { error: "Joignez la photo du reçu ou la facture PDF." }),
 });
 
 export const incomeSchema = z.object({

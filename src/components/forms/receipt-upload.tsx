@@ -17,10 +17,14 @@ export function ReceiptUpload({
   userId,
   defaultPath,
   errors,
+  label = "Pièce justificative",
+  hint = "JPG, PNG ou PDF, 5 Mo au maximum. Sur téléphone, vous pouvez photographier le reçu.",
 }: {
   userId: string;
   defaultPath?: string | null;
   errors?: string[];
+  label?: string;
+  hint?: string;
 }) {
   const inputId = useId();
   const inputRef = useRef<HTMLInputElement>(null);
@@ -63,7 +67,7 @@ export function ReceiptUpload({
 
   return (
     <div className="grid content-start gap-2">
-      <Label htmlFor={inputId}>Pièce justificative</Label>
+      <Label htmlFor={inputId}>{label}</Label>
       <input type="hidden" name="receipt_path" value={path} />
       <input
         ref={inputRef}
@@ -114,7 +118,7 @@ export function ReceiptUpload({
         </p>
       ) : (
         <p id={`${inputId}-aide`} className="type-small text-muted-foreground">
-          JPG, PNG ou PDF, 5 Mo au maximum. Sur téléphone, vous pouvez photographier le reçu.
+          {hint}
         </p>
       )}
     </div>

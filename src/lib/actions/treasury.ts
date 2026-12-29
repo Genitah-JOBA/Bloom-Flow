@@ -9,6 +9,7 @@ import { dbErrorMessage } from "@/lib/supabase/errors";
 import { createClient } from "@/lib/supabase/server";
 import type { FormState } from "@/lib/validation/auth";
 import {
+  attachReceiptSchema,
   categorySchema,
   createAccountSchema,
   expenseSchema,
@@ -127,7 +128,7 @@ export async function saveExpense(_prev: FormState, formData: FormData): Promise
   if (!parsed.success) return invalid(parsed.error, formData);
 
   const { intent, ...fields } = parsed.data;
-  if (!fields.receipt_path.startsWith(`${user.id}/`)) {
+  if (fields.receipt_path && !fields.receipt_path.startsWith(`${user.id}/`)) {
     return { message: "La pièce justificative est invalide : déposez-la à nouveau.", values: values(formData) };
   }
   const status = intent === "submit" ? "pending_approval" : "draft";
@@ -197,6 +198,29 @@ export async function deleteExpenseDraft(id: string): Promise<FormState> {
   if (receipt) await supabase.storage.from("receipts").remove([receipt]);
   revalidateTreasury();
   redirect("/depenses?supprimee=1");
+}
+
+/** Joint le reçu d'une dépense validée qui n'en avait pas (seul le demandeur, une seule fois). */
+export async function attachReceipt(_prev: FormState, formData: FormData): Promise<FormState> {
+  const user = await requirePermission("expenses.submit");
+  const parsed = attachReceiptSchema.safeParse(Object.fromEntries(formData));
+  if (!parsed.success) return invalid(parsed.error, formData);
+  if (!parsed.data.receipt_path.startsWith(`${user.id}/`)) {
+    return { message: "La pièce justificative est invalide : déposez-la à nouveau." };
+  }
+
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("transactions")
+    .update({ receipt_path: parsed.data.receipt_path })
+    .eq("id", parsed.data.id)
+    .eq("status", "approved")
+    .is("receipt_path", null)
+    .select("id");
+  if (error) return { message: dbErrorMessage(error) };
+  if (!data?.length) return { message: "Le justificatif de cette dépense a déjà été joint." };
+  revalidateTreasury();
+  redirect(`/depenses/${parsed.data.id}?justifiee=1`);
 }
 
 /** Supprime un justificatif déposé mais jamais rattaché (formulaire abandonné ou fichier remplacé). */
