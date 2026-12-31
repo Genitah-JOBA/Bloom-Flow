@@ -20,6 +20,8 @@ export const FIELD_LABEL: Record<string, string> = {
   role: "Rôle",
   department: "Service",
   is_active: "Actif",
+  profile_due_at: "Échéance de la fiche",
+  auto_deactivated_at: "Désactivé automatiquement le",
   name: "Nom",
   type: "Type",
   currency: "Devise",

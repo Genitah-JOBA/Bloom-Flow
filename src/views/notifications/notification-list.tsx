@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Bell, Check, CheckCheck, CircleCheck, CircleX, type LucideIcon } from "lucide-react";
+import { Bell, Check, CheckCheck, CircleCheck, CircleX, UserX, type LucideIcon } from "lucide-react";
 import { markNotificationReadAction } from "@/server/controllers/notification.actions";
 import { formatAmount, formatDateTime } from "@/shared/format";
 import type { AppNotification } from "@/shared/types/domain";
@@ -9,10 +9,16 @@ import { Button } from "@/views/ui/button";
 
 type Kind = AppNotification["kind"];
 
-const ICON: Record<Kind, LucideIcon> = { expense_submitted: Bell, expense_approved: CircleCheck, expense_rejected: CircleX };
+const ICON: Record<Kind, LucideIcon> = {
+  expense_submitted: Bell,
+  expense_approved: CircleCheck,
+  expense_rejected: CircleX,
+  account_deactivated: UserX,
+};
 
 function headline(n: AppNotification) {
   const who = n.actor_name || (n.kind === "expense_submitted" ? "Un collaborateur" : "Le Directeur financier");
+  if (n.kind === "account_deactivated") return `Le compte de ${n.actor_name || "un collaborateur"} a été désactivé automatiquement`;
   if (n.kind === "expense_approved") return `Votre demande de dépense a été validée par ${who}`;
   if (n.kind === "expense_rejected") return `Votre demande de dépense a été rejetée par ${who}`;
   return `${who} a soumis une demande de dépense`;
@@ -77,6 +83,12 @@ export function NotificationList({ notifications, canApprove }: { notifications:
                   <span className="font-semibold">Motif du rejet :</span> {n.reason}
                 </p>
               )}
+              {n.kind === "account_deactivated" && (
+                <p className="type-small text-muted-foreground">
+                  Sa fiche personnelle n’était pas complète 15 jours après la création du compte. Vous pouvez le réactiver dans Utilisateurs : un
+                  nouveau délai de 15 jours commencera.
+                </p>
+              )}
               {n.kind === "expense_approved" && (
                 <p className="type-small text-positive">Le compte est débité. Pensez à joindre le reçu après l’achat.</p>
               )}
@@ -92,7 +104,12 @@ export function NotificationList({ notifications, canApprove }: { notifications:
                   <Link href="/validation">Examiner</Link>
                 </Button>
               )}
-              {n.kind !== "expense_submitted" && n.transaction_id && (
+              {n.kind === "account_deactivated" && canApprove && (
+                <Button asChild size="sm" variant="outline">
+                  <Link href="/utilisateurs">Gérer les utilisateurs</Link>
+                </Button>
+              )}
+              {(n.kind === "expense_approved" || n.kind === "expense_rejected") && n.transaction_id && (
                 <Button asChild size="sm" variant="outline">
                   <Link href={`/depenses/${n.transaction_id}`}>Voir la demande</Link>
                 </Button>

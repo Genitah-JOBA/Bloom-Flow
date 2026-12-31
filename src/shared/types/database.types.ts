@@ -35,6 +35,9 @@ export type Database = {
           role: UserRole;
           department: string | null;
           is_active: boolean;
+          /** Date limite pour compléter la fiche personnelle (migration 000800). */
+          profile_due_at: string | null;
+          auto_deactivated_at: string | null;
         } & Timestamps;
         Insert: never;
         Update: { full_name?: string; department?: string | null; role?: UserRole; is_active?: boolean };
@@ -226,7 +229,7 @@ export type Database = {
         Row: {
           id: string;
           recipient_id: string;
-          kind: "expense_submitted" | "expense_approved" | "expense_rejected";
+          kind: "expense_submitted" | "expense_approved" | "expense_rejected" | "account_deactivated";
           transaction_id: string | null;
           actor_id: string | null;
           actor_name: string;
@@ -292,6 +295,8 @@ export type Database = {
     };
     Functions: {
       current_user_role: { Args: Record<string, never>; Returns: UserRole | null };
+      enforce_my_profile_deadline: { Args: Record<string, never>; Returns: boolean };
+      profile_is_complete: { Args: { p_id: string }; Returns: boolean };
       has_role: { Args: { roles: UserRole[] }; Returns: boolean };
       today_mg: { Args: Record<string, never>; Returns: string };
       save_invoice_draft: { Args: { p_id: string | null; p_doc: Json; p_items: Json }; Returns: string };

@@ -4,6 +4,8 @@ import Link from "next/link";
 import { MainNavSkeleton, MobileNav, SidebarNav } from "@/views/layout/main-nav";
 import { SetupNotice } from "@/views/auth/setup-notice";
 import { loadNavigation } from "@/server/controllers/session.loaders";
+import { loadProfileReminder } from "@/server/controllers/profile.loaders";
+import { ProfileReminder } from "@/views/profile/profile-reminder";
 import { isSupabaseConfigured } from "@/shared/config";
 
 /**
@@ -42,7 +44,12 @@ export default function AppLayout({ children }: { children: ReactNode }) {
         </Suspense>
       </header>
 
-      <main className="min-w-0 flex-1 px-4 py-6 sm:px-6 sm:py-8 lg:px-8 lg:py-10 xl:px-10">{children}</main>
+      <main className="min-w-0 flex-1 px-4 py-6 sm:px-6 sm:py-8 lg:px-8 lg:py-10 xl:px-10">
+        <Suspense fallback={null}>
+          <Reminder />
+        </Suspense>
+        {children}
+      </main>
     </div>
   );
 }
@@ -50,6 +57,11 @@ export default function AppLayout({ children }: { children: ReactNode }) {
 // La navigation lit la session (via le controller) : rendue sous <Suspense>.
 async function Sidebar() {
   return <SidebarNav data={await loadNavigation()} />;
+}
+
+async function Reminder() {
+  const reminder = await loadProfileReminder();
+  return reminder ? <ProfileReminder {...reminder} /> : null;
 }
 
 async function Mobile() {

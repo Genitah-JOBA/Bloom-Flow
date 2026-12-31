@@ -20,6 +20,10 @@ export type CurrentUser = {
   fullName: string;
   role: UserRole;
   isActive: boolean;
+  /** Échéance de la fiche personnelle (null avant la migration 000800). */
+  profileDueAt: string | null;
+  /** Désactivé automatiquement (fiche incomplète). */
+  autoDeactivated: boolean;
 };
 
 export type ProfileSummary = { id: string; name: string; isActive: boolean };

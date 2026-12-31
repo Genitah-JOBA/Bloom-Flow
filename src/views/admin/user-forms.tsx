@@ -11,6 +11,7 @@ import {
 } from "@/server/controllers/user.actions";
 import { ROLES, ROLE_LABELS } from "@/shared/permissions";
 import type { Profile, ProfileDetails } from "@/shared/types/domain";
+import { formatDate } from "@/shared/format";
 import { cn } from "@/shared/utils";
 import type { FormState } from "@/shared/validation/auth";
 import { Field, FormMessage, SelectField, SubmitButton, RequiredNote } from "@/views/forms/fields";
@@ -59,6 +60,17 @@ export function UserRowForm({
             {isSelf && <span className="text-xs text-muted-foreground">(vous)</span>}
           </p>
           <p className="type-small truncate text-muted-foreground">{profile.email}</p>
+          {profile.auto_deactivated_at && !profile.is_active && (
+            <p className="type-small mt-1 text-negative">
+              Désactivé automatiquement le {formatDate(profile.auto_deactivated_at)} : fiche personnelle incomplète. Le réactiver donne un
+              nouveau délai de 15 jours.
+            </p>
+          )}
+          {profile.is_active && profile.profile_due_at && profile.role !== "admin" && (
+            <p className="type-small mt-1 text-muted-foreground">
+              Fiche incomplète : désactivation automatique le {formatDate(profile.profile_due_at)} si elle n’est pas complétée.
+            </p>
+          )}
         </div>
         {!isSelf && <ActiveToggle id={profile.id} active={profile.is_active} name={profile.full_name || profile.email} />}
       </div>

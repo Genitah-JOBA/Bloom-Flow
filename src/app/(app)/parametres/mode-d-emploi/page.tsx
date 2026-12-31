@@ -105,6 +105,7 @@ const GUIDES: Guide[] = [
       "Utilisateurs › Ajouter un collaborateur : email, nom et rôle. Envoyez l'invitation par email, ou créez un lien d'invitation à transmettre vous-même (WhatsApp, Messenger…).",
       "Le collaborateur ouvre le lien, choisit son mot de passe, et arrive sur BloomFlow avec le rôle prévu.",
       "Dans la liste, chaque fiche montre les coordonnées de la personne. Modifiez son rôle ou son service, ou utilisez « Désactiver le compte » pour couper l'accès (« Activer le compte » pour le rétablir). Votre propre compte est verrouillé.",
+      "Une fiche personnelle incomplète 15 jours après la création du compte entraîne sa désactivation automatique ; vous en êtes prévenu par une notification. Réactiver le compte donne 15 jours de plus.",
       "Journal d'audit : chaque création, modification ou suppression est tracée avec son auteur et les valeurs avant et après.",
     ],
     link: { href: "/utilisateurs", label: "Ouvrir les utilisateurs" },
@@ -116,6 +117,7 @@ const GUIDES: Guide[] = [
     intro: "Vos informations personnelles et votre mot de passe.",
     steps: [
       "Cliquez sur votre nom en bas du menu pour ouvrir Mon profil : renseignez nom, prénom, CIN ou passeport, téléphone et adresse (tous obligatoires, sauf le prénom). Votre nom s'affiche ensuite partout dans BloomFlow ; le reste n'est visible que par vous et le Directeur financier.",
+      "La fiche doit être complète dans les 15 jours suivant la création du compte : un bandeau rappelle la date limite. Passé ce délai, le compte est désactivé automatiquement (sauf celui du Directeur financier) et seul le Directeur financier peut le réactiver.",
       "Pour changer de mot de passe : « Changer mon mot de passe » sur la page Mon profil.",
       "Mot de passe oublié : sur l'écran de connexion, « Mot de passe oublié ? », puis suivez le lien reçu par email.",
     ],

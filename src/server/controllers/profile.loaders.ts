@@ -8,3 +8,11 @@ export async function loadMyProfile() {
   const details = await findProfileDetails(user.id);
   return { user, details };
 }
+
+/** Bandeau de rappel : null si la fiche est complète (plus d'échéance). */
+export async function loadProfileReminder() {
+  const user = await requireUser();
+  if (!user.profileDueAt) return null;
+  const daysLeft = Math.max(0, Math.ceil((Date.parse(user.profileDueAt) - Date.now()) / 86_400_000));
+  return { dueAt: user.profileDueAt, daysLeft, enforced: user.role !== "admin" };
+}

@@ -11,11 +11,32 @@ export async function findProfile(id: string): Promise<CurrentUser | null> {
   const supabase = await createClient();
   const { data } = await supabase
     .from("profiles")
-    .select("id, email, full_name, role, is_active")
+    // « * » : reste compatible avant la migration 000800 (colonnes d'échéance absentes).
+    .select("*")
     .eq("id", id)
     .maybeSingle();
   if (!data) return null;
-  return { id: data.id, email: data.email, fullName: data.full_name, role: data.role, isActive: data.is_active };
+  return {
+    id: data.id,
+    email: data.email,
+    fullName: data.full_name,
+    role: data.role,
+    isActive: data.is_active,
+    profileDueAt: data.profile_due_at ?? null,
+    autoDeactivated: Boolean(data.auto_deactivated_at),
+  };
+}
+
+/** Désactive son propre compte si l'échéance de la fiche est passée et la fiche incomplète. */
+export async function enforceMyProfileDeadline(): Promise<boolean> {
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("enforce_my_profile_deadline");
+  return !error && data === true;
+}
+
+/** Fiche personnelle complète (nom, CIN/passeport, téléphone, adresse) ? */
+export function isProfileComplete(d: ProfileDetails): boolean {
+  return [d.last_name, d.id_document, d.phone, d.address].every((v) => Boolean(v && v.trim()));
 }
 
 /** Profils visibles (tous pour le Directeur financier et l'Investisseur, le sien pour les autres). */

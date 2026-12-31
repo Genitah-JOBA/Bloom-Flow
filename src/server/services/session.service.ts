@@ -1,7 +1,7 @@
 import "server-only";
 import { redirect } from "next/navigation";
 import { cache } from "react";
-import { findProfile } from "@/server/models/profile.model";
+import { enforceMyProfileDeadline, findProfile } from "@/server/models/profile.model";
 import { currentUserId } from "@/server/services/auth.service";
 import { can, type Permission } from "@/shared/permissions";
 import type { CurrentUser } from "@/shared/types/domain";
@@ -24,7 +24,12 @@ export const getCurrentUser = cache(async (): Promise<CurrentUser | null> => {
 export async function requireUser(): Promise<CurrentUser> {
   const user = await getCurrentUser();
   if (!user) redirect("/connexion");
-  if (!user.isActive) redirect("/compte-inactif");
+  if (!user.isActive) redirect(user.autoDeactivated ? "/compte-inactif?raison=profil" : "/compte-inactif");
+  // Échéance de la fiche personnelle dépassée : la base vérifie la fiche et désactive le compte
+  // si elle est incomplète (le passage horaire pg_cron le fait aussi pour les absents).
+  if (user.role !== "admin" && user.profileDueAt && Date.parse(user.profileDueAt) < Date.now()) {
+    if (await enforceMyProfileDeadline()) redirect("/compte-inactif?raison=profil");
+  }
   return user;
 }
 

@@ -459,6 +459,39 @@ await ko("l'Investisseur ne change pas son propre rôle", "inv", `update public.
 await ko("l'admin ne se désactive pas lui-même", "admin", `update public.profiles set is_active = false where id = '${U.admin}'`, /propre|vous-même|soi/i);
 await ko("le CTO ne lance pas une conversion de devis", "cto", `select public.convert_quote_to_invoice('${qt.id}')`, /réservé|permission|Directeur/i);
 
+console.log("\nFiche personnelle obligatoire sous 15 jours");
+await ok("fiche complète (DG) : plus d'échéance ; les autres : 15 jours", "postgres",
+  `select id, profile_due_at is null as none, profile_due_at between now() + interval '14 days' and now() + interval '16 days' as d15 from public.profiles`,
+  (r) => r.length === 5 && r.every((p) => (p.id === U.dg ? p.none : p.d15)));
+await ok("fiche redevenue incomplète : nouvelle échéance", "admin",
+  `update public.profile_details set phone = '' where id = '${U.dg}' returning id`, (r) => r.length === 1);
+await ok("  → puis complétée : échéance levée", "admin",
+  `update public.profile_details set phone = '+261 34 00 000 03' where id = '${U.dg}' returning id`, (r) => r.length === 1);
+await ok("  → état final", "postgres", `select profile_due_at from public.profiles where id = '${U.dg}'`, (r) => r[0].profile_due_at === null);
+await ok("fiche complète du DG reconnue", "dg", `select public.profile_is_complete('${U.dg}') c`, (r) => r[0].c === true);
+await ok("fiche du CTO incomplète", "postgres", `select public.profile_is_complete('${U.cto}') c`, (r) => r[0].c === false);
+await db.exec(`update public.profiles set profile_due_at = now() - interval '1 day' where id in ('${U.dg}', '${U.cto}', '${U.admin}')`);
+await ko("un utilisateur ne lance pas la désactivation générale", "admin", `select public.deactivate_incomplete_profiles()`, /permission/);
+await ko("un utilisateur ne repousse pas son échéance", "cto", `update public.profiles set profile_due_at = now() + interval '1 year' where id = '${U.cto}'`, /permission/);
+await ok("passage automatique : seul le CTO (fiche incomplète, échéance passée) est désactivé", "postgres",
+  `select public.deactivate_incomplete_profiles() n`, (r) => r[0].n === 1);
+await ok("  → CTO inactif, désactivation datée ; DG (fiche complète) et Directeur financier restent actifs", "postgres",
+  `select id, is_active, auto_deactivated_at from public.profiles where id in ('${U.dg}', '${U.cto}', '${U.admin}')`,
+  (r) => r.find((x) => x.id === U.cto).is_active === false && r.find((x) => x.id === U.cto).auto_deactivated_at
+    && r.find((x) => x.id === U.dg).is_active === true && r.find((x) => x.id === U.admin).is_active === true);
+await ok("  → le Directeur financier est notifié", "admin",
+  `select actor_id from public.notifications where kind = 'account_deactivated'`, (r) => r.length === 1 && r[0].actor_id === U.cto);
+await ok("  → le CTO n'a plus accès à rien", "cto", `select * from public.accounts`, (r) => r.length === 0);
+await ok("vérification à la connexion : le DG (fiche complète) reste actif", "dg", `select public.enforce_my_profile_deadline() d`, (r) => r[0].d === false);
+await db.exec(`update public.profiles set profile_due_at = now() - interval '1 day' where id = '${U.inv}'`);
+await ok("vérification à la connexion : l'Investisseur (fiche incomplète, échéance passée) est désactivé", "inv",
+  `select public.enforce_my_profile_deadline() d`, (r) => r[0].d === true);
+await ok("  → sans toucher aux autres comptes", "postgres", `select count(*)::int n from public.profiles where is_active`, (r) => r[0].n === 2);
+await ok("réactivation par le Directeur financier : nouveau délai de 15 jours", "admin",
+  `update public.profiles set is_active = true where id in ('${U.cto}', '${U.inv}') returning profile_due_at > now() + interval '14 days' as delai, auto_deactivated_at`,
+  (r) => r.length === 2 && r.every((x) => x.delai && x.auto_deactivated_at === null));
+await ko("le garde-fou des profils reste actif pour l'API", "cto", `update public.profiles set role = 'admin' where id = '${U.cto}'`, /Directeur financier/);
+
 console.log("\nStockage");
 await ok("le DG dépose dans son dossier", "dg", `insert into storage.objects (bucket_id, name) values ('receipts', '${U.dg}/recu-2.jpg') returning id`);
 await ko("le DG ne dépose pas dans un autre dossier", "dg", `insert into storage.objects (bucket_id, name) values ('receipts', '${U.cto}/x.jpg')`, /row-level security/);
