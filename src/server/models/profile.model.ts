@@ -73,8 +73,14 @@ export async function listProfileDetails(): Promise<Record<string, ProfileDetail
 /** Crée ou met à jour la fiche, et aligne le nom affiché (« Prénom Nom ») sur le profil. */
 export async function saveProfileDetails(id: string, details: ProfileDetails): Promise<Result> {
   const supabase = await createClient();
-  const { error } = await supabase.from("profile_details").upsert({ id, ...details }, { onConflict: "id" });
-  if (error) return failure(error);
+  // Pas d'upsert : PostgREST réécrirait aussi « id » (ON CONFLICT DO UPDATE SET id = …),
+  // et la base n'accorde pas la modification de l'identifiant. Mise à jour, sinon création.
+  const { data: updated, error: updateError } = await supabase.from("profile_details").update(details).eq("id", id).select("id");
+  if (updateError) return failure(updateError);
+  if (!updated?.length) {
+    const { error } = await supabase.from("profile_details").insert({ id, ...details });
+    if (error) return failure(error);
+  }
   const fullName = [details.first_name, details.last_name].filter(Boolean).join(" ").trim();
   if (fullName) {
     const { error: nameError } = await supabase.from("profiles").update({ full_name: fullName }).eq("id", id);
