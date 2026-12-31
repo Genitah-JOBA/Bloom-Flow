@@ -416,6 +416,11 @@ await ok("  → EUR signalé ; les comptes en euros restent comptés à leur val
   r[0].s.missing_rates.includes("EUR") && Number(r[0].s.consolidated_mga) === Number(eurTotal.total));
 await ok("on remet les taux pour la suite", "admin", `update public.company_settings set eur_rate = 5000, usd_rate = null returning id`);
 await q(`update public.accounts set is_archived = true where name = 'Banque USD'`);
+await db.exec(`update public.company_settings set eur_rate = null`);
+await ok("  → international : aucun taux manquant ; ensemble : EUR manquant", "dg",
+  `select public.dashboard_summary('international') as i, public.dashboard_summary() as a`,
+  (r) => r[0].i.missing_rates.length === 0 && Number(r[0].i.consolidated_mga) === Number(eurTotal.total) && r[0].a.missing_rates.includes("EUR"));
+await db.exec(`update public.company_settings set eur_rate = 5000`);
 
 console.log("\nInformations personnelles (profile_details)");
 await ok("le DG renseigne ses informations", "dg", `insert into public.profile_details (id, last_name, first_name, id_document, phone, address)
