@@ -15,7 +15,7 @@ export default function AccessDeniedPage() {
         financier.
       </p>
       <Button asChild>
-        <Link href="/">Retour à l&apos;accueil</Link>
+        <Link href="/">Retour à mon espace</Link>
       </Button>
     </div>
   );

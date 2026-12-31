@@ -62,3 +62,10 @@ export const PERMISSION_LABELS: Record<Permission, string> = {
   "audit.view": "Journal d'audit",
   "users.manage": "Utilisateurs et rôles",
 };
+
+/** Premier écran après connexion : le tableau de bord, ou le journal pour l'Investisseur. */
+export function homePathFor(role: UserRole | null | undefined): string {
+  if (can(role, "dashboard.view")) return "/tableau-de-bord";
+  if (can(role, "transactions.viewAll") || can(role, "transactions.viewOwn")) return "/transactions";
+  return "/parametres/mode-d-emploi";
+}

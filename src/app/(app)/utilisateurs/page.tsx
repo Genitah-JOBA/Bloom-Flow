@@ -30,7 +30,8 @@ export default function UsersPage() {
 }
 
 async function Users() {
-  const { me, profiles, canInvite } = await loadUsers();
+  const { me, profiles, neverSignedIn, canInvite } = await loadUsers();
+  const waiting = new Set(neverSignedIn);
   const pending = profiles.filter((p) => !p.is_active);
 
   return (
@@ -40,16 +41,22 @@ async function Users() {
           Ajouter un collaborateur
         </h2>
         {canInvite ? (
-          <InviteUserForm />
+          <InviteUserForm emailHint="L'email passe par Supabase : sans SMTP configuré, il n'arrive qu'aux membres de votre projet Supabase. Le lien d'invitation fonctionne toujours, à transmettre par WhatsApp ou Messenger." />
         ) : (
           <div className="type-body grid gap-2 text-muted-foreground">
-            <p>L&apos;invitation par email n&apos;est pas activée sur ce serveur (clé secrète Supabase absente). Pour ajouter quelqu&apos;un :</p>
+            <p>
+              L&apos;invitation est prête mais pas encore activée sur ce serveur : il lui manque la <strong className="text-foreground">clé secrète Supabase</strong>.
+            </p>
             <ol className="ml-5 list-decimal space-y-1">
               <li>
-                Supabase › <span className="text-foreground">Authentication › Users › Add user</span> (cochez « Auto confirm » ou envoyez une invitation).
+                Supabase › <span className="text-foreground">Project Settings › API Keys</span> › « Secret keys » : copiez la clé (sb_secret_…).
               </li>
-              <li>Le compte apparaît ci-dessous, inactif : choisissez son rôle, cochez « Compte actif », enregistrez.</li>
+              <li>
+                Ajoutez la ligne <code className="rounded bg-muted px-1.5 py-0.5 text-foreground">SUPABASE_SECRET_KEY=…</code> dans le fichier{" "}
+                <code className="rounded bg-muted px-1.5 py-0.5 text-foreground">.env.local</code> (et dans les variables d&apos;environnement de Vercel en production), puis redémarrez le serveur.
+              </li>
             </ol>
+            <p className="type-small">Cette clé reste sur le serveur : elle n&apos;est jamais envoyée au navigateur.</p>
           </div>
         )}
       </section>
@@ -67,7 +74,7 @@ async function Users() {
         {profiles.length ? (
           <div className="grid gap-3">
             {[...pending, ...profiles.filter((p) => p.is_active)].map((p) => (
-              <UserRowForm key={p.id} profile={p} isSelf={p.id === me.id} />
+              <UserRowForm key={p.id} profile={p} isSelf={p.id === me.id} pendingInvite={waiting.has(p.id)} />
             ))}
           </div>
         ) : (

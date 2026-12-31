@@ -4,7 +4,7 @@ import { Suspense } from "react";
 import { AlertTriangle, ArrowRight, Clock, FileWarning } from "lucide-react";
 import { loadDashboard } from "@/server/controllers/dashboard.loaders";
 import { formatAmount, formatDate } from "@/shared/format";
-import type { AccountType } from "@/shared/types/database.types";
+import type { AccountType, DashboardScope } from "@/shared/types/database.types";
 import type { DashboardAccount } from "@/shared/types/domain";
 import { cn } from "@/shared/utils";
 import { KpiCard } from "@/views/brand/kpi-card";
@@ -17,6 +17,21 @@ export const metadata: Metadata = { title: "Tableau de bord" };
 type SP = Record<string, string | string[] | undefined>;
 
 const TYPE_LABEL: Record<AccountType, string> = { cash: "Caisse", bank: "Banque", mobile_money: "Mobile Money" };
+const ZONES: { value: DashboardScope; param?: string; label: string; hint: string }[] = [
+  { value: "all", label: "Ensemble", hint: "Tous les comptes, convertis en ariary" },
+  { value: "national", param: "national", label: "National", hint: "Comptes et factures en ariary" },
+  { value: "international", param: "international", label: "International", hint: "Comptes et factures en euros et en dollars, convertis en ariary" },
+];
+
+function dashboardHref(months: 6 | 12, zone: DashboardScope) {
+  const p = new URLSearchParams();
+  if (months === 6) p.set("mois", "6");
+  const z = ZONES.find((x) => x.value === zone)?.param;
+  if (z) p.set("zone", z);
+  const q = p.toString();
+  return q ? `/tableau-de-bord?${q}` : "/tableau-de-bord";
+}
+
 const money = (n: number) => formatAmount(n, { decimals: 0 }).replace(/\u00a0Ar$/, "");
 
 export default function DashboardPage({ searchParams }: PageProps<"/tableau-de-bord">) {
@@ -37,7 +52,8 @@ export default function DashboardPage({ searchParams }: PageProps<"/tableau-de-b
 async function Dashboard({ searchParams }: { searchParams: Promise<SP> }) {
   const sp = await searchParams;
   const months = sp.mois === "6" ? 6 : 12;
-  const { summary, monthly, categories, canApprove, canManageInvoices } = await loadDashboard(months);
+  const zone: DashboardScope = sp.zone === "national" ? "national" : sp.zone === "international" ? "international" : "all";
+  const { summary, monthly, categories, canApprove, canManageInvoices } = await loadDashboard(months, zone);
 
   if (!summary) {
     return (
@@ -50,8 +66,35 @@ async function Dashboard({ searchParams }: { searchParams: Promise<SP> }) {
   const net = summary.month_income_mga - summary.month_expense_mga;
   const monthName = new Intl.DateTimeFormat("fr-FR", { month: "long", timeZone: "UTC" }).format(new Date(`${summary.today}T00:00:00Z`));
 
+  const current = ZONES.find((z) => z.value === zone)!;
+
   return (
     <div className="grid gap-8">
+      <nav aria-label="Zone" className="grid gap-2">
+        <div className="flex w-fit flex-wrap gap-1 rounded-lg border bg-card p-1">
+          {ZONES.map((z) => (
+            <Link
+              key={z.value}
+              href={dashboardHref(months, z.value)}
+              aria-current={zone === z.value ? "page" : undefined}
+              className={cn(
+                "inline-flex min-h-10 items-center rounded-md px-4 text-sm font-medium transition-colors",
+                zone === z.value ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:bg-background hover:text-foreground",
+              )}
+            >
+              {z.label}
+            </Link>
+          ))}
+        </div>
+        <p className="type-small text-muted-foreground">{current.hint}.</p>
+      </nav>
+
+      {zone === "international" && summary.accounts.length === 0 && (
+        <p role="status" className="type-small rounded-md border bg-card px-3 py-2.5 text-muted-foreground">
+          Aucun compte en euros ou en dollars pour l&apos;instant. Les factures en devises apparaissent quand même ci-dessous.
+        </p>
+      )}
+
       {summary.missing_rates.length > 0 && (
         <p role="status" className="type-small flex gap-2 rounded-md border border-sable bg-card px-3 py-2.5 text-foreground">
           <AlertTriangle aria-hidden className="size-4 shrink-0 translate-y-px text-brand" />
@@ -70,7 +113,7 @@ async function Dashboard({ searchParams }: { searchParams: Promise<SP> }) {
 
       {/* Indicateurs clés */}
       <section aria-label="Indicateurs clés" className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <KpiCard inverse label="Solde total consolidé" value={money(summary.consolidated_mga)} meta={<span className="type-small text-muted-foreground">{summary.accounts.length} comptes actifs</span>} />
+        <KpiCard inverse label={zone === "national" ? "Solde total en ariary" : zone === "international" ? "Solde en devises (en ariary)" : "Solde total consolidé"} value={money(summary.consolidated_mga)} meta={<span className="type-small text-muted-foreground">{summary.accounts.length} compte{summary.accounts.length > 1 ? "s" : ""} actif{summary.accounts.length > 1 ? "s" : ""}</span>} />
         <KpiCard
           label={`Encaissements de ${monthName}`}
           value={money(summary.month_income_mga)}
@@ -139,7 +182,7 @@ async function Dashboard({ searchParams }: { searchParams: Promise<SP> }) {
             {([6, 12] as const).map((m) => (
               <Link
                 key={m}
-                href={m === 12 ? "/tableau-de-bord" : "/tableau-de-bord?mois=6"}
+                href={dashboardHref(m, zone)}
                 aria-current={months === m ? "true" : undefined}
                 className={cn(
                   "inline-flex min-h-9 items-center rounded px-3 text-sm font-medium",

@@ -344,6 +344,32 @@ await ok("  → consolidé = comptes MGA + euros × 5 000", "dg", `select public
   !r[0].s.missing_rates.includes("EUR") && Number(r[0].s.consolidated_mga) === Number(ref.consolidated) + Number(eurTotal.total) * 5000);
 await ko("un taux doit être positif", "admin", `update public.company_settings set usd_rate = 0`, /check|usd_rate/);
 
+console.log("\nTableau de bord : national / international");
+await ok("national = comptes en ariary uniquement", "dg", `select public.dashboard_summary('national') as s`, (r) =>
+  r[0].s.accounts.length > 0 && r[0].s.accounts.every((a) => a.currency === "MGA") && Number(r[0].s.consolidated_mga) === Number(ref.consolidated));
+await ok("international = comptes en devises uniquement", "dg", `select public.dashboard_summary('international') as s`, (r) =>
+  r[0].s.accounts.length > 0 && r[0].s.accounts.every((a) => a.currency !== "MGA") && Number(r[0].s.consolidated_mga) === Number(eurTotal.total) * 5000);
+await ok("national + international = ensemble (solde, mois, impayés, attente)", "admin", `
+  select public.dashboard_summary('all') as a, public.dashboard_summary('national') as n, public.dashboard_summary('international') as i`, (r) => {
+  const { a, n, i } = r[0];
+  const k = (s, f) => Number(f(s));
+  return [(s) => s.consolidated_mga, (s) => s.month_income_mga, (s) => s.month_expense_mga, (s) => s.unpaid.total_mga, (s) => s.pending.count, (s) => s.overdue.count]
+    .every((f) => k(a, f) === k(n, f) + k(i, f));
+});
+await ok("courbes : national + international = ensemble, mois par mois", "cto", `
+  select a.month, a.income = n.income + i.income and a.expense = n.expense + i.expense as eq
+    from public.dashboard_monthly(12, 'all') a
+    join public.dashboard_monthly(12, 'national') n using (month)
+    join public.dashboard_monthly(12, 'international') i using (month)`, (r) => r.length === 12 && r.every((x) => x.eq));
+await ok("postes : national + international = ensemble", "admin", `
+  select (select coalesce(sum(total), 0) from public.dashboard_expenses_by_category(12, 'all')) as a,
+         (select coalesce(sum(total), 0) from public.dashboard_expenses_by_category(12, 'national'))
+       + (select coalesce(sum(total), 0) from public.dashboard_expenses_by_category(12, 'international')) as ni`, (r) => Number(r[0].a) === Number(r[0].ni));
+await ok("sans argument : comportement d'origine (ensemble)", "dg", `select public.dashboard_summary() = public.dashboard_summary('all') as eq`, (r) => r[0].eq);
+await ko("zone inconnue refusée", "dg", `select public.dashboard_summary('europe')`, /Zone inconnue/);
+await ko("l'Investisseur n'a pas la vue nationale", "inv", `select public.dashboard_summary('national')`, /réservé/);
+await ko("les fonctions internes ne sont pas exposées", "dg", `select public.dashboard_in_scope('MGA', 'all')`, /permission/);
+
 console.log("\nMatrice de sécurité par rôle (phase 4)");
 // Ce que chaque rôle voit de chaque table, comparé au contenu réel (lu en superutilisateur).
 // all = toutes les lignes, none = aucune, self = uniquement les siennes.

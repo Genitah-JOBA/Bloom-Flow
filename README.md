@@ -13,7 +13,7 @@ Portail interne d'Oddity in Bloom : trésorerie (Caisse, Banque, Mobile Money), 
 | 1 | Socle : schéma SQL, triggers de solde et d'audit, RLS, buckets, connexion | **Livrée** |
 | 2 | Trésorerie et validation des dépenses : comptes et catégories, demandes de dépense (reçu joint après validation), file de validation, entrées, virements, contre-passation, journal filtrable | **Livrée** (à tester sur un vrai Supabase) |
 | 3 | Facturation : répertoire clients (NIF, STAT, RCS), éditeur de devis et factures, conversion devis → facture, PDF, encaissement automatique, mentions de l’entreprise | **Livrée** (à tester sur un vrai Supabase) |
-| 4 | Tableau de bord (indicateurs, courbe entrées/sorties, dépenses par poste, alertes), exports CSV, Excel et PDF, journal d’audit, utilisateurs et rôles, matrice de sécurité par rôle | **Écrite** (à tester sur un vrai Supabase) ; reste la mise en production |
+| 4 | Tableau de bord (vues Ensemble, National et International ; indicateurs, courbe entrées/sorties, dépenses par poste, alertes), exports CSV, Excel et PDF, journal d’audit, utilisateurs et rôles, matrice de sécurité par rôle | **Écrite** (à tester sur un vrai Supabase) ; reste la mise en production |
 
 ## Installation
 
@@ -27,6 +27,7 @@ Portail interne d'Oddity in Bloom : trésorerie (Caisse, Banque, Mobile Money), 
    - [supabase/migrations/20261231000100_facturation.sql](supabase/migrations/20261231000100_facturation.sql) : facturation (numéro attribué à l’émission, cycle de vie, conversion, encaissement, paramètres de l’entreprise) ;
    - [supabase/migrations/20261231000200_client_particulier.sql](supabase/migrations/20261231000200_client_particulier.sql) : clients particuliers (nom et prénom, CIN) en plus des entreprises ;
    - [supabase/migrations/20261231000300_tableau_de_bord.sql](supabase/migrations/20261231000300_tableau_de_bord.sql) : indicateurs du tableau de bord (fonctions agrégées réservées au DG, au CTO et au Directeur financier) et taux de change EUR/USD ;
+   - [supabase/migrations/20261231000400_tableau_de_bord_zones.sql](supabase/migrations/20261231000400_tableau_de_bord_zones.sql) : vues « National » (ariary) et « International » (devises) du tableau de bord ;
    - [supabase/seed.sql](supabase/seed.sql) : comptes Caisse, Banque, MVola, Orange Money et Airtel Money, plus les catégories de départ.
 3. Dans **Authentication > Sign In / Providers**, **désactivez « Allow new users to sign up »**. BloomFlow est réservé aux collaborateurs : les comptes sont créés sur invitation uniquement.
 4. Dans **Authentication > URL Configuration**, renseignez l'URL du site (`http://localhost:3000` en développement) et ajoutez `http://localhost:3000/auth/confirm` aux URL de redirection.
@@ -54,8 +55,10 @@ update public.profiles set role = 'admin', is_active = true where email = 'daf@e
 
 Ensuite, le Directeur financier gère les autres comptes dans l’écran **Utilisateurs** : rôle (`dg`, `cto`, `admin`, `investor`), service, activation. Personne ne peut modifier son propre rôle ni désactiver son propre compte.
 
-- **Invitation par email depuis BloomFlow** : renseignez `SUPABASE_SECRET_KEY` côté serveur (voir `.env.example`) et configurez un SMTP. L’invité reçoit un lien pour choisir son mot de passe, et son compte est actif avec le rôle choisi.
-- **Sans clé secrète** : créez le compte dans Supabase (Add user), puis activez-le dans l’écran Utilisateurs.
+- **Invitation depuis BloomFlow** (Utilisateurs › Ajouter un collaborateur) : renseignez `SUPABASE_SECRET_KEY` côté serveur (voir `.env.example`). Deux possibilités :
+  - **Envoyer par email** : Supabase envoie le message (SMTP nécessaire pour écrire à des personnes hors du projet Supabase) ;
+  - **Créer un lien d’invitation** : aucun email, le lien s’affiche et se transmet par WhatsApp ou Messenger. Il expire selon le réglage « Email OTP Expiration » de Supabase (1 h par défaut, 24 h au maximum). Tant que la personne ne s’est jamais connectée, un nouveau lien peut être créé depuis la liste.
+- Dans les deux cas, le compte est actif avec le rôle choisi dès sa création.
 
 > Le rôle n'est jamais lu dans les métadonnées modifiables par l'utilisateur. Seul `raw_app_meta_data.role` est lu (défini côté serveur, par exemple via l'API d'administration) : il crée directement un profil actif avec ce rôle.
 
@@ -107,7 +110,7 @@ Ces permissions sont appliquées à trois niveaux :
 | `npm run dev` | Serveur de développement |
 | `npm run build` | Build de production |
 | `npm run lint` | ESLint |
-| `npm run test:db` | Teste la migration et les règles ci-dessus (199 vérifications, dont une matrice de visibilité par rôle sur chaque table). Tourne sur PGlite, une version de PostgreSQL qui s'exécute localement, sans Supabase ni Docker. |
+| `npm run test:db` | Teste la migration et les règles ci-dessus (208 vérifications, dont une matrice de visibilité par rôle sur chaque table). Tourne sur PGlite, une version de PostgreSQL qui s'exécute localement, sans Supabase ni Docker. |
 
 ## Mise en production (Vercel + Supabase Cloud)
 

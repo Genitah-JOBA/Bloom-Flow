@@ -2,11 +2,11 @@
 
 import { headers } from "next/headers";
 import { updateProfile } from "@/server/models/profile.model";
-import { inviteUser } from "@/server/services/auth.service";
+import { createAccessLink, createInviteLink, inviteUser } from "@/server/services/auth.service";
 import { requirePermission } from "@/server/services/session.service";
 import type { FormState } from "@/shared/validation/auth";
 import { inviteUserSchema, updateUserSchema } from "@/shared/validation/admin";
-import { failed, formInput, invalid, refreshApp } from "./form";
+import { failed, formInput, invalid, isUuid, refreshApp } from "./form";
 
 /** Controller « utilisateurs et rôles » (Directeur financier). */
 
@@ -34,20 +34,44 @@ async function siteUrl(): Promise<string> {
   return `${proto}://${host}`;
 }
 
-/** Invite un collaborateur par email, puis lui attribue son rôle et active son compte. */
-export async function inviteUserAction(_prev: FormState, formData: FormData): Promise<FormState> {
+/** État du formulaire d'invitation : en mode « lien », le lien à transmettre. */
+export type InviteState = FormState & { link?: string; email?: string };
+
+/**
+ * Invite un collaborateur, puis lui attribue son rôle et active son compte.
+ * mode=email : Supabase envoie l'email (SMTP requis au-delà des membres du projet).
+ * mode=link  : aucun email, le Directeur financier transmet le lien lui-même.
+ */
+export async function inviteUserAction(_prev: InviteState, formData: FormData): Promise<InviteState> {
   await requirePermission("users.manage");
   const parsed = inviteUserSchema.safeParse(formInput(formData));
   if (!parsed.success) return invalid(parsed.error, formData);
 
   const { email, full_name, role } = parsed.data;
-  const invited = await inviteUser(email, full_name, `${await siteUrl()}/auth/confirm?next=/mot-de-passe`);
+  const site = await siteUrl();
+  const byLink = formData.get("mode") === "link";
+  const invited = byLink
+    ? await createInviteLink(email, full_name, site)
+    : await inviteUser(email, full_name, `${site}/auth/confirm?next=/mot-de-passe`);
   if ("error" in invited) return failed(invited.error, formData);
 
   const result = await updateProfile(invited.id, { full_name, role, is_active: true });
   refreshApp();
+  const link: string | undefined = "link" in invited ? (invited.link as string) : undefined;
   if (!result.ok) {
-    return { message: `Invitation envoyée, mais le rôle n'a pas pu être enregistré : ${result.message} Modifiez-le dans la liste.` };
+    return { link, email, message: `Compte créé, mais le rôle n'a pas pu être enregistré : ${result.message} Modifiez-le dans la liste.` };
   }
-  return { ok: true, message: `Invitation envoyée à ${email}. Le lien lui permet de choisir son mot de passe.` };
+  return byLink
+    ? { ok: true, link, email, message: `Compte créé pour ${email}. Transmettez-lui ce lien : il y choisira son mot de passe.` }
+    : { ok: true, email, message: `Invitation envoyée à ${email}. Le lien lui permet de choisir son mot de passe.` };
+}
+
+/** Nouveau lien pour un collaborateur qui ne s'est jamais connecté (lien expiré ou perdu). */
+export async function newAccessLinkAction(_prev: InviteState, formData: FormData): Promise<InviteState> {
+  await requirePermission("users.manage");
+  const id = String(formData.get("id") ?? "");
+  if (!isUuid(id)) return { message: "Utilisateur introuvable." };
+  const created = await createAccessLink(id, await siteUrl());
+  if ("error" in created) return { message: created.error };
+  return { ok: true, link: created.link, message: "Nouveau lien créé. L'ancien ne fonctionne plus." };
 }

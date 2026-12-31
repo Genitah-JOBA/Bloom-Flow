@@ -1,5 +1,6 @@
 import "server-only";
 import { createServerClient } from "@supabase/ssr";
+import { io } from "next/cache";
 import { cookies } from "next/headers";
 import { SUPABASE_KEY, SUPABASE_URL } from "@/shared/config";
 import type { Database } from "@/shared/types/database.types";
@@ -10,6 +11,10 @@ import type { Database } from "@/shared/types/database.types";
  */
 export async function createClient() {
   const cookieStore = await cookies();
+  // Supabase lit l'heure (Date.now) pour vérifier l'expiration du jeton : on signale à Next
+  // que la suite dépend de la requête, sinon le pré-rendu (Cache Components) la refuse.
+  // Sans effet en Server Action, Route Handler ou pendant une vraie requête.
+  await io();
 
   return createServerClient<Database>(SUPABASE_URL, SUPABASE_KEY, {
     cookies: {

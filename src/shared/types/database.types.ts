@@ -13,6 +13,8 @@ export type Json = string | number | boolean | null | { [key: string]: Json | un
 export type UserRole = "dg" | "cto" | "admin" | "investor";
 export type AccountType = "cash" | "bank" | "mobile_money";
 export type CurrencyCode = "MGA" | "EUR" | "USD";
+/** Zone du tableau de bord : tout, comptes en ariary, comptes en devises. */
+export type DashboardScope = "all" | "national" | "international";
 export type CategoryType = "income" | "expense";
 export type ClientKind = "company" | "individual";
 export type TransactionType = "income" | "expense" | "transfer";
@@ -263,10 +265,10 @@ export type Database = {
         Args: { p_invoice_id: string; p_account_id: string; p_payment_date: string; p_category_id: string };
         Returns: string;
       };
-      dashboard_summary: { Args: Record<string, never>; Returns: Json };
-      dashboard_monthly: { Args: { p_months: number }; Returns: { month: string; income: number; expense: number }[] };
+      dashboard_summary: { Args: { p_scope?: DashboardScope }; Returns: Json };
+      dashboard_monthly: { Args: { p_months: number; p_scope?: DashboardScope }; Returns: { month: string; income: number; expense: number }[] };
       dashboard_expenses_by_category: {
-        Args: { p_months: number };
+        Args: { p_months: number; p_scope?: DashboardScope };
         Returns: { category_id: string; name: string; color_hex: string; total: number }[];
       };
     };

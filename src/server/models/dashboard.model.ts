@@ -1,5 +1,6 @@
 import "server-only";
 import { createClient } from "@/server/db/supabase";
+import type { DashboardScope } from "@/shared/types/database.types";
 import type { CategoryShare, DashboardSummary, MonthlyPoint } from "@/shared/types/domain";
 
 /**
@@ -9,9 +10,9 @@ import type { CategoryShare, DashboardSummary, MonthlyPoint } from "@/shared/typ
 
 const num = (v: unknown) => Number(v ?? 0);
 
-export async function findDashboardSummary(): Promise<DashboardSummary | null> {
+export async function findDashboardSummary(scope: DashboardScope = "all"): Promise<DashboardSummary | null> {
   const supabase = await createClient();
-  const { data, error } = await supabase.rpc("dashboard_summary");
+  const { data, error } = await supabase.rpc("dashboard_summary", { p_scope: scope });
   if (error || !data) return null;
   const s = data as unknown as DashboardSummary;
   // PostgREST renvoie les NUMERIC du JSON tels quels : on normalise en nombres.
@@ -35,14 +36,14 @@ export async function findDashboardSummary(): Promise<DashboardSummary | null> {
   };
 }
 
-export async function listMonthlyFlows(months: number): Promise<MonthlyPoint[]> {
+export async function listMonthlyFlows(months: number, scope: DashboardScope = "all"): Promise<MonthlyPoint[]> {
   const supabase = await createClient();
-  const { data } = await supabase.rpc("dashboard_monthly", { p_months: months });
+  const { data } = await supabase.rpc("dashboard_monthly", { p_months: months, p_scope: scope });
   return (data ?? []).map((r) => ({ month: r.month, income: num(r.income), expense: num(r.expense) }));
 }
 
-export async function listExpensesByCategory(months: number): Promise<CategoryShare[]> {
+export async function listExpensesByCategory(months: number, scope: DashboardScope = "all"): Promise<CategoryShare[]> {
   const supabase = await createClient();
-  const { data } = await supabase.rpc("dashboard_expenses_by_category", { p_months: months });
+  const { data } = await supabase.rpc("dashboard_expenses_by_category", { p_months: months, p_scope: scope });
   return (data ?? []).map((r) => ({ ...r, total: num(r.total) }));
 }
