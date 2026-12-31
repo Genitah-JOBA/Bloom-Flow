@@ -1,10 +1,10 @@
 "use server";
 
-import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import * as auth from "@/server/services/auth.service";
 import { isSupabaseConfigured } from "@/shared/config";
+import { publicSiteUrl } from "@/server/services/site-url";
 import {
   forgotPasswordSchema,
   newPasswordSchema,
@@ -20,14 +20,7 @@ function invalid(error: z.ZodError, values?: Record<string, string>): FormState 
   return { fieldErrors: z.flattenError(error).fieldErrors, values };
 }
 
-/** URL publique de l'application, pour les liens envoyés par email. */
-async function siteUrl(): Promise<string> {
-  if (process.env.NEXT_PUBLIC_SITE_URL) return process.env.NEXT_PUBLIC_SITE_URL.replace(/\/$/, "");
-  const h = await headers();
-  const host = h.get("x-forwarded-host") ?? h.get("host") ?? "localhost:3000";
-  const proto = h.get("x-forwarded-proto") ?? (host.startsWith("localhost") ? "http" : "https");
-  return `${proto}://${host}`;
-}
+const siteUrl = publicSiteUrl;
 
 export async function signIn(_prev: FormState, formData: FormData): Promise<FormState> {
   if (!isSupabaseConfigured()) return NOT_CONFIGURED;

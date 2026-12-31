@@ -1,11 +1,11 @@
 "use server";
 
-import { headers } from "next/headers";
 import { updateProfile } from "@/server/models/profile.model";
 import { createAccessLink, createInviteLink, inviteUser } from "@/server/services/auth.service";
 import { requirePermission } from "@/server/services/session.service";
 import type { FormState } from "@/shared/validation/auth";
 import { inviteUserSchema, setActiveSchema, updateUserSchema } from "@/shared/validation/admin";
+import { publicSiteUrl } from "@/server/services/site-url";
 import { failed, formInput, invalid, isUuid, refreshApp } from "./form";
 
 /** Controller « utilisateurs et rôles » (Directeur financier). */
@@ -39,13 +39,7 @@ export async function setUserActiveAction(_prev: FormState, formData: FormData):
   return { ok: true, message: active ? "Compte activé : la personne peut se connecter." : "Compte désactivé : la personne ne peut plus se connecter." };
 }
 
-async function siteUrl(): Promise<string> {
-  if (process.env.NEXT_PUBLIC_SITE_URL) return process.env.NEXT_PUBLIC_SITE_URL.replace(/\/$/, "");
-  const h = await headers();
-  const host = h.get("x-forwarded-host") ?? h.get("host") ?? "localhost:3000";
-  const proto = h.get("x-forwarded-proto") ?? (host.startsWith("localhost") ? "http" : "https");
-  return `${proto}://${host}`;
-}
+const siteUrl = publicSiteUrl;
 
 /** État du formulaire d'invitation : en mode « lien », le lien à transmettre. */
 export type InviteState = FormState & { link?: string; email?: string };
