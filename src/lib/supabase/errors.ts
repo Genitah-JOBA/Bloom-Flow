@@ -11,6 +11,17 @@ const CONSTRAINTS: Record<string, string> = {
   transactions_reverses_id_key: "Cette transaction a déjà été contre-passée.",
   categories_name_type_key: "Une catégorie de ce nom existe déjà pour ce type.",
   accounts_name_check: "Saisissez un nom.",
+  clients_name_check: "Saisissez le nom du client.",
+  clients_individual_fields: "Un particulier n'a ni contact principal, ni STAT, ni RCS.",
+  clients_company_fields: "Le numéro de CIN est réservé aux particuliers.",
+  invoices_client_id_fkey: "Ce client a des devis ou des factures : il ne peut pas être supprimé.",
+  invoices_due_after_issue: "L'échéance ne peut pas précéder la date du document.",
+  invoices_one_invoice_per_quote: "Ce devis a déjà été converti en facture.",
+  invoice_items_description_check: "Chaque ligne doit avoir une désignation.",
+  invoice_items_quantity_check: "La quantité doit être supérieure à 0.",
+  invoice_items_unit_price_check: "Le prix unitaire ne peut pas être négatif.",
+  invoice_items_tax_rate_check: "Le taux de TVA doit être compris entre 0 et 100 %.",
+  invoice_items_discount_rate_check: "La remise doit être comprise entre 0 et 100 %.",
 };
 
 /**
@@ -28,7 +39,7 @@ export function dbErrorMessage(
   if (/row-level security|permission denied/i.test(error.message)) {
     return "Votre rôle ne permet pas cette opération.";
   }
-  if (["42501", "23514", "P0001"].includes(error.code)) return error.message;
+  if (["42501", "23514", "P0001", "P0002"].includes(error.code)) return error.message;
   if (error.code === "23505") return "Cet élément existe déjà.";
   if (error.code === "23503") return "Cet élément est utilisé ailleurs et ne peut pas être supprimé.";
   return fallback;

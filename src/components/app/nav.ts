@@ -11,7 +11,8 @@ export type NavIcon =
   | "accounts"
   | "audit"
   | "users"
-  | "palette";
+  | "palette"
+  | "company";
 
 export type NavGroup = "Pilotage" | "Facturation" | "Administration" | "Ressources";
 export const NAV_GROUPS: NavGroup[] = ["Pilotage", "Facturation", "Administration", "Ressources"];
@@ -37,9 +38,10 @@ export const NAV_ITEMS: NavItem[] = [
   { group: "Pilotage", href: "/transactions", label: "Transactions", icon: "transactions", anyOf: ["transactions.viewAll", "transactions.viewOwn"] },
   { group: "Pilotage", href: "/depenses", label: "Mes demandes", icon: "expenses", anyOf: ["expenses.submit"] },
   { group: "Pilotage", href: "/validation", label: "Validation", icon: "approvals", anyOf: ["expenses.approve"] },
-  { group: "Facturation", href: "/factures", label: "Devis et factures", icon: "invoices", anyOf: ["invoices.manage"], phase: 3 },
-  { group: "Facturation", href: "/clients", label: "Clients", icon: "clients", anyOf: ["invoices.manage"], phase: 3 },
+  { group: "Facturation", href: "/factures", label: "Devis et factures", icon: "invoices", anyOf: ["invoices.manage"] },
+  { group: "Facturation", href: "/clients", label: "Clients", icon: "clients", anyOf: ["invoices.manage"] },
   { group: "Administration", href: "/comptes", label: "Comptes et catégories", icon: "accounts", anyOf: ["settings.manage"] },
+  { group: "Administration", href: "/entreprise", label: "Entreprise", icon: "company", anyOf: ["invoices.manage"] },
   { group: "Administration", href: "/journal", label: "Journal d'audit", icon: "audit", anyOf: ["audit.view"], phase: 4 },
   { group: "Administration", href: "/utilisateurs", label: "Utilisateurs", icon: "users", anyOf: ["users.manage"], phase: 4 },
   { group: "Ressources", href: "/charte", label: "Charte graphique", icon: "palette" },

@@ -9,7 +9,7 @@ export const metadata: Metadata = { title: "Accueil" };
 const PHASES = [
   { n: 1, title: "Socle : base de données, sécurité et connexion", done: true },
   { n: 2, title: "Trésorerie et validation des dépenses", done: true },
-  { n: 3, title: "Facturation, devis et clients", done: false },
+  { n: 3, title: "Facturation, devis et clients", done: true },
   { n: 4, title: "Tableau de bord, exports et mise en production", done: false },
 ];
 

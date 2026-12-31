@@ -59,3 +59,13 @@ function toDate(date: Date | string): Date {
 export function todayIso(): string {
   return new Intl.DateTimeFormat("en-CA", { timeZone: "Indian/Antananarivo" }).format(new Date());
 }
+
+/** Quantité : jusqu'à 3 décimales, sans zéros inutiles (« 2 », « 1,5 »). */
+export function formatQuantity(value: number | string): string {
+  return new Intl.NumberFormat("fr-FR", { maximumFractionDigits: 3 }).format(Number(value));
+}
+
+/** Taux : « 20 % », « 5,5 % ». */
+export function formatPercent(value: number | string): string {
+  return `${new Intl.NumberFormat("fr-FR", { maximumFractionDigits: 2 }).format(Number(value))}\u00a0%`;
+}

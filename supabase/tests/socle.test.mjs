@@ -203,30 +203,102 @@ if ((await bal("Caisse")) !== 1200000) { fail++; console.log("  ✗ caisse aprè
 await ko("une seule contre-passation par transaction", "admin", `
   insert into public.transactions (account_id, category_id, type, amount, reverses_id) values ('${caisse}', '${fourn}', 'expense', 120000, '${d1.id}')`, /duplicate|unique/);
 
-console.log("\nClients, devis et factures");
+console.log("\nClients, devis et factures (phase 3)");
 await ko("le DG n'accède pas aux clients", "dg", `insert into public.clients (name) values ('X')`, /row-level security/);
 const [cl] = (await ok("l'admin crée un client", "admin", `insert into public.clients (name, nif, stat, rcs) values ('Société Test', '123', '456', 'RCS-1') returning id`)) ?? [];
-const [qt] = (await ok("devis numéroté DEV-2026-0001", "admin", `
-  insert into public.invoices (client_id, type, issue_date, total_ttc) values ('${cl.id}', 'quote', '2026-12-20', 999) returning id, invoice_number, total_ttc`,
-  (r) => r[0].invoice_number === "DEV-2026-0001" && Number(r[0].total_ttc) === 0)) ?? [];
-await ok("lignes : totaux HT / TVA / TTC calculés", "admin", `
+const [pa] = (await ok("l'admin crée un client particulier (nom, NIF, CIN)", "admin", `insert into public.clients (kind, name, nif, cin) values ('individual', 'Rasoa Hery', '999', '101 211 123 456') returning id, kind`, (r) => r[0].kind === "individual")) ?? [];
+await ko("un particulier n'a ni STAT ni RCS", "admin", `update public.clients set stat = '456' where id = '${pa.id}'`, /clients_individual_fields/);
+await ko("une entreprise n'a pas de CIN", "admin", `update public.clients set cin = '101' where id = '${cl.id}'`, /clients_company_fields/);
+
+const [qt] = (await ok("un devis brouillon n'a pas encore de numéro ; totaux saisis ignorés", "admin", `
+  insert into public.invoices (client_id, type, issue_date, due_date, total_ttc) values ('${cl.id}', 'quote', '2026-12-01', '2026-12-31', 999) returning id, invoice_number, total_ttc`,
+  (r) => r[0].invoice_number === null && Number(r[0].total_ttc) === 0)) ?? [];
+await ok("lignes ajoutées au brouillon", "admin", `
   with ins as (insert into public.invoice_items (invoice_id, description, quantity, unit_price, tax_rate, discount_rate) values
-   ('${qt.id}', 'Prestation A', 2, 100000, 20, 0), ('${qt.id}', 'Prestation B', 1, 50000, 20, 10) returning 1)
-  select count(*) from ins`, (r) => Number(r[0].count) === 2);
+    ('${qt.id}', 'Conception', 2, 100000, 20, 0), ('${qt.id}', 'Impression', 1, 50000, 20, 10) returning id) select count(*) from ins`);
 await ok("  → HT 245000, TVA 49000, TTC 294000", "admin", `select subtotal_ht, tax_total, total_ttc from public.invoices where id = '${qt.id}'`,
   (r) => Number(r[0].subtotal_ht) === 245000 && Number(r[0].tax_total) === 49000 && Number(r[0].total_ttc) === 294000);
 await ok("les totaux saisis directement sont ignorés", "admin", `update public.invoices set total_ttc = 1 where id = '${qt.id}' returning total_ttc`, (r) => Number(r[0].total_ttc) === 294000);
-await ko("le numéro est inaltérable", "admin", `update public.invoices set invoice_number = 'DEV-2026-9999' where id = '${qt.id}'`, /inaltérables/);
-await ok("devis accepté puis converti : FAC-2026-0001", "admin", `
-  with u as (update public.invoices set status = 'accepted' where id = '${qt.id}' returning id)
-  insert into public.invoices (client_id, type, quote_id, issue_date) select '${cl.id}', 'invoice', id, '2026-12-20' from u returning invoice_number`,
-  (r) => r[0].invoice_number === "FAC-2026-0001");
-await ko("lignes d'un devis accepté verrouillées", "admin", `insert into public.invoice_items (invoice_id, description, quantity, unit_price) values ('${qt.id}', 'X', 1, 1)`, /brouillon/);
-await ko("une facture payée exige une transaction", "admin", `update public.invoices set status = 'paid' where invoice_number = 'FAC-2026-0001'`, /paid_has_transaction/);
-await ko("un devis accepté ne se supprime pas", "admin", `delete from public.invoices where id = '${qt.id}'`, /brouillon/);
+await ko("on ne crée pas un document déjà émis", "admin", `insert into public.invoices (client_id, type, status) values ('${cl.id}', 'quote', 'sent')`, /brouillon/);
+const [empty] = (await ok("brouillon vide", "admin", `insert into public.invoices (client_id, type) values ('${cl.id}', 'quote') returning id`)) ?? [];
+await ko("on n'émet pas un document sans ligne", "admin", `update public.invoices set status = 'sent' where id = '${empty.id}'`, /au moins une ligne/);
+await ok("un brouillon se supprime (sans trou de numérotation)", "admin", `delete from public.invoices where id = '${empty.id}' returning id`, (r) => r.length === 1);
+
+await ok("émission : numéro DEV-année-0001, date du jour, délai de 30 jours conservé", "admin", `
+  update public.invoices set status = 'sent' where id = '${qt.id}'
+  returning invoice_number = 'DEV-' || extract(year from public.today_mg())::int || '-0001' as numero_ok,
+            issue_date = public.today_mg() as date_ok, due_date - issue_date as delai, issued_at is not null as horodate`,
+  (r) => r[0].numero_ok && r[0].date_ok && r[0].delai === 30 && r[0].horodate);
+await ko("le numéro est inaltérable", "admin", `update public.invoices set invoice_number = 'DEV-2026-9999' where id = '${qt.id}'`, /inaltérable/);
+await ko("le contenu d'un document émis est figé", "admin", `update public.invoices set notes = 'X' where id = '${qt.id}'`, /émis ne se modifie plus/);
+await ko("les lignes d'un document émis sont verrouillées", "admin", `insert into public.invoice_items (invoice_id, description, quantity, unit_price) values ('${qt.id}', 'X', 1, 1)`, /brouillon/);
+await ko("un devis émis ne se supprime pas", "admin", `delete from public.invoices where id = '${qt.id}'`, /brouillon/);
+await ko("un devis non accepté ne se convertit pas", "admin", `select public.convert_quote_to_invoice('${qt.id}')`, /accepté/);
+await ko("un devis émis ne passe pas à « payé »", "admin", `update public.invoices set status = 'paid' where id = '${qt.id}'`, /paid|statut/);
+await ok("le client accepte le devis", "admin", `update public.invoices set status = 'accepted' where id = '${qt.id}' returning status`, (r) => r[0].status === "accepted");
+
+const [conv] = (await ok("conversion en un clic", "admin", `select public.convert_quote_to_invoice('${qt.id}') as id`)) ?? [];
+await ok("  → facture brouillon, sans numéro, mêmes lignes et totaux, liée au devis", "admin", `
+  select type, status, invoice_number, total_ttc, quote_id from public.invoices where id = '${conv?.id}'`,
+  (r) => r[0].type === "invoice" && r[0].status === "draft" && r[0].invoice_number === null && Number(r[0].total_ttc) === 294000 && r[0].quote_id === qt.id);
+await ko("un devis ne se convertit qu'une fois", "admin", `select public.convert_quote_to_invoice('${qt.id}')`, /déjà été converti/);
+await ko("un devis converti ne s'annule pas", "admin", `update public.invoices set status = 'cancelled' where id = '${qt.id}'`, /converti/);
+await ko("le DG ne convertit pas de devis", "dg", `select public.convert_quote_to_invoice('${qt.id}')`, /Directeur financier/);
+
+await ok("save_invoice_draft : en-tête et lignes remplacés d'un bloc", "admin", `
+  select public.save_invoice_draft('${conv.id}',
+    '{"client_id":"${cl.id}","currency":"MGA","due_date":null,"notes":"Acompte déduit"}'::jsonb,
+    '[{"description":"Conception","quantity":2,"unit_price":100000,"tax_rate":20,"discount_rate":0}]'::jsonb) as id`,
+  (r) => r[0].id === conv.id);
+await ok("  → TTC recalculé : 240000", "admin", `select total_ttc, notes from public.invoices where id = '${conv.id}'`, (r) => Number(r[0].total_ttc) === 240000 && r[0].notes === "Acompte déduit");
+await ok("  → une seule ligne, position 0", "admin", `select position from public.invoice_items where invoice_id = '${conv.id}'`, (r) => r.length === 1 && r[0].position === 0);
+await ko("save_invoice_draft refuse un document émis", "admin", `
+  select public.save_invoice_draft('${qt.id}', '{"client_id":"${cl.id}","currency":"MGA"}'::jsonb, '[]'::jsonb)`, /brouillon/);
+await ok("émission de la facture : FAC-année-0001", "admin", `
+  update public.invoices set status = 'sent' where id = '${conv.id}'
+  returning invoice_number = 'FAC-' || extract(year from public.today_mg())::int || '-0001' as numero_ok`, (r) => r[0].numero_ok);
+
+const anyIncome = (await q(`select id from public.transactions where type = 'income' and status = 'approved' limit 1`))[0]?.id;
+await ko("« payée » à la main avec une transaction quelconque : refusé", "admin", `update public.invoices set status = 'paid', transaction_id = '${anyIncome}' where id = '${conv.id}'`, /paiement doit être/);
+await ko("paiement : pas de date future", "admin", `select public.record_invoice_payment('${conv.id}', '${caisse}', public.today_mg() + 1, '${ventes}')`, /futur/);
+await ko("paiement : compte dans la devise de la facture", "admin", `select public.record_invoice_payment('${conv.id}', '${eur}', public.today_mg(), '${ventes}')`, /en MGA/);
+await ko("paiement : pas avant la date de la facture", "admin", `select public.record_invoice_payment('${conv.id}', '${caisse}', public.today_mg() - 1, '${ventes}')`, /précéder/);
+await ko("le DG n'enregistre pas de paiement", "dg", `select public.record_invoice_payment('${conv.id}', '${caisse}', public.today_mg(), '${ventes}')`, /Directeur financier/);
+const caisseAvant = await bal("Caisse");
+const [pay] = (await ok("« Enregistrer le paiement » : entrée validée créée, facture payée", "admin", `
+  select public.record_invoice_payment('${conv.id}', '${caisse}', public.today_mg(), '${ventes}') as tx`)) ?? [];
+await ok("  → facture payée et liée à la transaction", "admin", `select status, transaction_id from public.invoices where id = '${conv.id}'`,
+  (r) => r[0].status === "paid" && r[0].transaction_id === pay.tx);
+await ok("  → entrée approuvée de 240000, libellé avec le numéro", "admin", `select type, status, amount, notes from public.transactions where id = '${pay.tx}'`,
+  (r) => r[0].type === "income" && r[0].status === "approved" && Number(r[0].amount) === 240000 && r[0].notes.startsWith("Encaissement FAC-"));
+await ok("  → la Caisse est créditée de 240000", "admin", `select balance from public.accounts where id = '${caisse}'`, (r) => Number(r[0].balance) === caisseAvant + 240000);
+await ko("une facture ne s'encaisse qu'une fois", "admin", `select public.record_invoice_payment('${conv.id}', '${caisse}', public.today_mg(), '${ventes}')`, /non payée/);
+await ko("une facture payée est figée", "admin", `update public.invoices set status = 'cancelled' where id = '${conv.id}'`, /payé/);
+await ko("une facture payée ne se supprime pas", "admin", `delete from public.invoices where id = '${conv.id}'`, /brouillon/);
+await ko("même en SQL direct, une facture payée est figée", "postgres", `update public.invoices set notes = 'X' where id = '${conv.id}'`, /payé/);
+
+await ok("contre-passation de l'encaissement : la facture redevient émise", "admin", `
+  with r as (
+    insert into public.transactions (account_id, category_id, type, amount, transaction_date, reverses_id, notes)
+    select account_id, category_id, 'income', amount, public.today_mg(), id, 'Erreur de compte' from public.transactions where id = '${pay.tx}'
+    returning id)
+  select count(*) from r`);
+await ok("  → statut « émise », lien d'encaissement retiré", "admin", `select status, transaction_id from public.invoices where id = '${conv.id}'`,
+  (r) => r[0].status === "sent" && r[0].transaction_id === null);
+await ok("  → la Caisse revient à son solde d'avant", "admin", `select balance from public.accounts where id = '${caisse}'`, (r) => Number(r[0].balance) === caisseAvant);
+await ok("une facture émise s'annule", "admin", `update public.invoices set status = 'cancelled' where id = '${conv.id}' returning status`, (r) => r[0].status === "cancelled");
+await ko("une facture annulée est figée", "admin", `update public.invoices set status = 'sent' where id = '${conv.id}'`, /annulé/);
+const [conv2] = (await ok("après annulation, le devis se reconvertit", "admin", `select public.convert_quote_to_invoice('${qt.id}') as id`)) ?? [];
+await ok("le nouveau brouillon se supprime", "admin", `delete from public.invoices where id = '${conv2.id}' returning id`, (r) => r.length === 1);
+
+console.log("\nMentions légales (company_settings)");
+await ok("l'admin lit la fiche de l'entreprise", "admin", `select legal_name, default_tax_rate from public.company_settings`, (r) => r.length === 1 && r[0].legal_name === "Oddity in Bloom" && Number(r[0].default_tax_rate) === 20);
+await ok("le DG ne la lit pas", "dg", `select * from public.company_settings`, (r) => r.length === 0);
+await ok("l'admin la modifie", "admin", `update public.company_settings set nif = '1234567890', payment_terms_days = 15 returning nif`, (r) => r[0].nif === "1234567890");
+await ko("une seule fiche entreprise", "admin", `insert into public.company_settings (legal_name) values ('Autre')`, /permission/);
 
 console.log("\nJournal d'audit");
-await ok("le journal contient les opérations", "admin", `select action, count(*)::int n from public.audit_logs group by action order by action`, (r) => r.length === 2 && r[0].n > 0);
+await ok("le journal contient les opérations", "admin", `select action, count(*)::int n from public.audit_logs group by action order by action`, (r) => r.map((x) => x.action).join() === "DELETE,INSERT,UPDATE" && r.every((x) => x.n > 0));
 await ok("le DG ne lit pas le journal", "dg", `select * from public.audit_logs`, (r) => r.length === 0);
 await ko("le journal ne se modifie pas via l'API", "admin", `update public.audit_logs set action = 'X'`, /permission/);
 await ko("le journal ne se modifie pas même en SQL direct", "postgres", `delete from public.audit_logs`, /ajout seul/);

@@ -14,6 +14,7 @@ export type UserRole = "dg" | "cto" | "admin" | "investor";
 export type AccountType = "cash" | "bank" | "mobile_money";
 export type CurrencyCode = "MGA" | "EUR" | "USD";
 export type CategoryType = "income" | "expense";
+export type ClientKind = "company" | "individual";
 export type TransactionType = "income" | "expense" | "transfer";
 export type TransactionStatus = "draft" | "pending_approval" | "approved" | "rejected";
 export type InvoiceType = "quote" | "invoice";
@@ -109,6 +110,7 @@ export type Database = {
       clients: {
         Row: {
           id: string;
+          kind: ClientKind;
           name: string;
           contact_name: string | null;
           email: string | null;
@@ -117,8 +119,10 @@ export type Database = {
           nif: string | null;
           stat: string | null;
           rcs: string | null;
+          cin: string | null;
         } & Timestamps;
         Insert: {
+          kind?: ClientKind;
           name: string;
           contact_name?: string | null;
           email?: string | null;
@@ -127,6 +131,7 @@ export type Database = {
           nif?: string | null;
           stat?: string | null;
           rcs?: string | null;
+          cin?: string | null;
         };
         Update: Partial<Database["public"]["Tables"]["clients"]["Insert"]>;
         Relationships: [];
@@ -135,7 +140,8 @@ export type Database = {
         Row: {
           id: string;
           client_id: string;
-          invoice_number: string;
+          /** Attribué à l'émission ; null tant que le document est un brouillon. */
+          invoice_number: string | null;
           type: InvoiceType;
           status: InvoiceStatus;
           currency: CurrencyCode;
@@ -147,6 +153,7 @@ export type Database = {
           quote_id: string | null;
           transaction_id: string | null;
           notes: string | null;
+          issued_at: string | null;
           created_by: string;
         } & Timestamps;
         Insert: {
@@ -198,6 +205,30 @@ export type Database = {
           { foreignKeyName: "invoice_items_invoice_id_fkey"; columns: ["invoice_id"]; isOneToOne: false; referencedRelation: "invoices"; referencedColumns: ["id"] },
         ];
       };
+      company_settings: {
+        Row: {
+          id: string;
+          singleton: boolean;
+          legal_name: string;
+          address: string | null;
+          phone: string | null;
+          email: string | null;
+          website: string | null;
+          nif: string | null;
+          stat: string | null;
+          rcs: string | null;
+          bank_details: string | null;
+          mobile_money: string | null;
+          invoice_footer: string | null;
+          default_tax_rate: number;
+          payment_terms_days: number;
+          quote_validity_days: number;
+          updated_at: string;
+        };
+        Insert: never;
+        Update: Partial<Omit<Database["public"]["Tables"]["company_settings"]["Row"], "id" | "singleton" | "updated_at">>;
+        Relationships: [];
+      };
       audit_logs: {
         Row: {
           id: number;
@@ -223,6 +254,13 @@ export type Database = {
     Functions: {
       current_user_role: { Args: Record<string, never>; Returns: UserRole | null };
       has_role: { Args: { roles: UserRole[] }; Returns: boolean };
+      today_mg: { Args: Record<string, never>; Returns: string };
+      save_invoice_draft: { Args: { p_id: string | null; p_doc: Json; p_items: Json }; Returns: string };
+      convert_quote_to_invoice: { Args: { p_quote_id: string }; Returns: string };
+      record_invoice_payment: {
+        Args: { p_invoice_id: string; p_account_id: string; p_payment_date: string; p_category_id: string };
+        Returns: string;
+      };
     };
     Enums: {
       user_role: UserRole;

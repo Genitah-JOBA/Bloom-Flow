@@ -12,7 +12,7 @@ Portail interne d'Oddity in Bloom : trésorerie (Caisse, Banque, Mobile Money), 
 |---|---|---|
 | 1 | Socle : schéma SQL, triggers de solde et d'audit, RLS, buckets, connexion | **Livrée** |
 | 2 | Trésorerie et validation des dépenses : comptes et catégories, demandes de dépense (reçu joint après validation), file de validation, entrées, virements, contre-passation, journal filtrable | **Livrée** (à tester sur un vrai Supabase) |
-| 3 | Facturation, devis et clients | À venir |
+| 3 | Facturation : répertoire clients (NIF, STAT, RCS), éditeur de devis et factures, conversion devis → facture, PDF, encaissement automatique, mentions de l’entreprise | **Livrée** (à tester sur un vrai Supabase) |
 | 4 | Tableau de bord, exports, mise en production | À venir |
 
 ## Installation
@@ -24,6 +24,8 @@ Portail interne d'Oddity in Bloom : trésorerie (Caisse, Banque, Mobile Money), 
    - [supabase/migrations/20261220000100_socle.sql](supabase/migrations/20261220000100_socle.sql) : tables, triggers, RLS et buckets ;
    - [supabase/migrations/20261229000100_solde_initial_modifiable.sql](supabase/migrations/20261229000100_solde_initial_modifiable.sql) : solde initial modifiable tant que le compte n'a aucun mouvement ;
    - [supabase/migrations/20261229000200_recu_apres_validation.sql](supabase/migrations/20261229000200_recu_apres_validation.sql) : le reçu se joint après la validation ;
+   - [supabase/migrations/20261231000100_facturation.sql](supabase/migrations/20261231000100_facturation.sql) : facturation (numéro attribué à l’émission, cycle de vie, conversion, encaissement, paramètres de l’entreprise) ;
+   - [supabase/migrations/20261231000200_client_particulier.sql](supabase/migrations/20261231000200_client_particulier.sql) : clients particuliers (nom et prénom, CIN) en plus des entreprises ;
    - [supabase/seed.sql](supabase/seed.sql) : comptes Caisse, Banque, MVola, Orange Money et Airtel Money, plus les catégories de départ.
 3. Dans **Authentication > Sign In / Providers**, **désactivez « Allow new users to sign up »**. BloomFlow est réservé aux collaborateurs : les comptes sont créés sur invitation uniquement.
 4. Dans **Authentication > URL Configuration**, renseignez l'URL du site (`http://localhost:3000` en développement) et ajoutez `http://localhost:3000/auth/confirm` aux URL de redirection.
@@ -87,7 +89,13 @@ Ces permissions sont appliquées à trois niveaux :
   - une transaction approuvée ne se modifie ni ne se supprime ; on la corrige par contre-passation (`reverses_id`) ;
   - une facture payée est figée ;
   - seul un brouillon de devis ou de facture se supprime.
-- **Numérotation** : séquentielle et inaltérable (`DEV-2026-0001`, `FAC-2026-0001`). Les totaux HT, TVA et TTC sont calculés à partir des lignes.
+- **Numérotation** : séquentielle et inaltérable (`DEV-2026-0001`, `FAC-2026-0001`), attribuée à l’**émission** (un brouillon n’a pas de numéro, donc aucun trou si on le supprime). La date d’émission devient celle du jour (Antananarivo). Les totaux HT, TVA et TTC sont calculés à partir des lignes.
+- **Cycle de vie** :
+  - devis : `draft` → `sent` → `accepted` | `declined` | `cancelled` ;
+  - facture : `draft` → `sent` → `paid` | `cancelled`. « Échue » est calculé à l’affichage (émise et échéance dépassée).
+  - Un document émis ne se modifie plus. Seul un brouillon avec au moins une ligne peut être émis.
+- **Conversion** : un devis accepté devient une facture brouillon en un clic (`convert_quote_to_invoice`), une seule fois (hors factures annulées).
+- **Encaissement** : `record_invoice_payment` crée une entrée approuvée du montant TTC, sur un compte de la devise de la facture, et passe la facture en « payée » dans la même transaction. Si cette entrée est contre-passée, la facture redevient « émise ».
 - **Journal d'audit** : chaque création, modification ou suppression y est enregistrée avec l'auteur et les valeurs avant et après. Le journal n'accepte que des ajouts : modification, suppression et `TRUNCATE` y sont interdits, même au `service_role`.
 
 ## Scripts
@@ -97,7 +105,7 @@ Ces permissions sont appliquées à trois niveaux :
 | `npm run dev` | Serveur de développement |
 | `npm run build` | Build de production |
 | `npm run lint` | ESLint |
-| `npm run test:db` | Teste la migration et les règles ci-dessus (77 vérifications). Tourne sur PGlite, une version de PostgreSQL qui s'exécute localement, sans Supabase ni Docker. |
+| `npm run test:db` | Teste la migration et les règles ci-dessus (121 vérifications). Tourne sur PGlite, une version de PostgreSQL qui s'exécute localement, sans Supabase ni Docker. |
 
 ## Structure
 

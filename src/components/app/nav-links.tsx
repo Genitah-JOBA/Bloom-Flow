@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import {
   ArrowLeftRight,
   BookUser,
+  Building2,
   CheckCheck,
   FileText,
   House,
@@ -32,6 +33,7 @@ const ICONS: Record<NavIcon, LucideIcon> = {
   audit: ScrollText,
   users: Users,
   palette: Palette,
+  company: Building2,
 };
 
 /**
