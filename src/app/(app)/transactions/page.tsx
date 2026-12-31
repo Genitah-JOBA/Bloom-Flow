@@ -1,21 +1,22 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
-import { ArrowDownLeft, ArrowLeftRight, ChevronLeft, ChevronRight, FileDown, FileSpreadsheet, FileText, Search } from "lucide-react";
-import { EmptyState, PageHeader, TableSkeleton } from "@/views/layout/page-header";
-import { StatusBadge } from "@/views/brand/status-badge";
 import {
-  AccountFlow,
-  CategoryChip,
-  isMissingReceipt,
-  MissingReceiptBadge,
-  TransactionAmount,
-  TransactionDate,
-  TransactionTypeLabel,
-} from "@/views/brand/transaction-parts";
+  ArrowDownLeft,
+  ArrowLeftRight,
+  ChevronDown,
+  ChevronLeft,
+  ChevronRight,
+  FileDown,
+  FileSpreadsheet,
+  FileText,
+  Search,
+  SlidersHorizontal,
+} from "lucide-react";
+import { EmptyState, PageHeader, TableSkeleton } from "@/views/layout/page-header";
 import { Field, SelectField } from "@/views/forms/fields";
+import { TransactionList } from "@/views/treasury/transaction-list";
 import { Button } from "@/views/ui/button";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/views/ui/table";
 import { loadCurrentUser } from "@/server/controllers/session.loaders";
 import { loadJournal } from "@/server/controllers/transaction.loaders";
 import { can } from "@/shared/permissions";
@@ -55,13 +56,13 @@ async function Header() {
       actions={
         canRecord && (
           <>
-            <Button asChild size="lg">
+            <Button asChild size="lg" className="flex-1 sm:flex-none">
               <Link href="/transactions/entree">
                 <ArrowDownLeft aria-hidden />
                 Nouvelle entrée
               </Link>
             </Button>
-            <Button asChild size="lg" variant="outline">
+            <Button asChild size="lg" variant="outline" className="flex-1 sm:flex-none">
               <Link href="/transactions/virement">
                 <ArrowLeftRight aria-hidden />
                 Nouveau virement
@@ -81,6 +82,8 @@ async function Journal({ searchParams }: { searchParams: SearchParams }) {
   }
   const { user, filters, seesAll, rows, total, page, pageCount, accounts, categories, profiles } = journal;
   const hasFilters = Object.entries(filters).some(([k, v]) => k !== "page" && v);
+  // Filtres repliés sous « Plus de filtres » : ouverts d'office s'ils sont utilisés.
+  const advanced = Object.entries(filters).filter(([k, v]) => k !== "page" && k !== "q" && v).length;
   // Les exports portent sur toute la sélection filtrée (pas seulement la page affichée).
   const exportQuery = new URLSearchParams(
     Object.entries(filters).filter((e): e is [string, string] => e[0] !== "page" && typeof e[1] === "string" && e[1] !== ""),
@@ -91,69 +94,91 @@ async function Journal({ searchParams }: { searchParams: SearchParams }) {
 
   return (
     <div className="grid gap-6">
-      <form method="get" className="grid gap-4 rounded-lg border bg-card p-5" role="search" aria-label="Filtrer le journal">
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          <Field name="q" label="Recherche dans le libellé" type="search" defaultValue={filters.q} placeholder="Ex. : carburant" />
-          <Field name="du" label="Du" type="date" defaultValue={filters.du} />
-          <Field name="au" label="Au" type="date" defaultValue={filters.au} />
-          <SelectField
-            name="compte"
-            label="Compte"
-            placeholder="Tous"
-            defaultValue={filters.compte ?? ""}
-            options={accounts.map((a) => ({ value: a.id, label: a.is_archived ? `${a.name} (archivé)` : a.name }))}
+      <form method="get" className="grid gap-4 rounded-lg border bg-card p-4 sm:p-5" role="search" aria-label="Filtrer le journal">
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-end">
+          <Field
+            name="q"
+            label="Recherche dans le libellé"
+            type="search"
+            defaultValue={filters.q}
+            placeholder="Ex. : carburant"
+            className="min-w-0 flex-1"
           />
-          <SelectField
-            name="type"
-            label="Type"
-            placeholder="Tous"
-            defaultValue={filters.type ?? ""}
-            options={[
-              { value: "income", label: "Entrées" },
-              { value: "expense", label: "Sorties" },
-              { value: "transfer", label: "Virements internes" },
-            ]}
-          />
-          <SelectField
-            name="categorie"
-            label="Catégorie"
-            placeholder="Toutes"
-            defaultValue={filters.categorie ?? ""}
-            options={categories.map((c) => ({ value: c.id, label: c.name, group: c.type === "income" ? "Entrées" : "Sorties" }))}
-          />
-          <SelectField
-            name="statut"
-            label="Statut"
-            placeholder="Tous"
-            defaultValue={filters.statut ?? ""}
-            options={[
-              { value: "draft", label: "Brouillon" },
-              { value: "pending_approval", label: "En attente" },
-              { value: "approved", label: "Validée" },
-              { value: "rejected", label: "Rejetée" },
-            ]}
-          />
-          {seesAll && (
-            <SelectField
-              name="par"
-              label="Collaborateur"
-              placeholder="Tous"
-              defaultValue={filters.par ?? ""}
-              options={profiles.map((p) => ({ value: p.id, label: p.name }))}
-            />
-          )}
-        </div>
-        <div className="flex flex-wrap gap-3">
-          <Button type="submit">
-            <Search aria-hidden />
-            Filtrer
-          </Button>
-          {hasFilters && (
-            <Button asChild variant="ghost">
-              <Link href="/transactions">Effacer les filtres</Link>
+          <div className="flex gap-2">
+            <Button type="submit" size="lg" className="flex-1 sm:flex-none">
+              <Search aria-hidden />
+              Filtrer
             </Button>
-          )}
+            {hasFilters && (
+              <Button asChild size="lg" variant="ghost">
+                <Link href="/transactions">Effacer</Link>
+              </Button>
+            )}
+          </div>
         </div>
+
+        <details className="group" open={advanced > 0 || undefined}>
+          <summary className="flex min-h-11 w-fit cursor-pointer list-none items-center gap-2 rounded-md text-sm font-semibold text-heading outline-none focus-visible:ring-3 focus-visible:ring-ring/50 [&::-webkit-details-marker]:hidden">
+            <SlidersHorizontal aria-hidden className="size-4 text-brand" />
+            Plus de filtres
+            {advanced > 0 && (
+              <span className="rounded-full bg-primary px-2 py-0.5 text-xs text-primary-foreground">
+                {advanced} actif{advanced > 1 ? "s" : ""}
+              </span>
+            )}
+            <ChevronDown aria-hidden className="size-4 transition-transform group-open:rotate-180" />
+          </summary>
+          <div className="grid gap-4 pt-3 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4">
+            <Field name="du" label="Du" type="date" defaultValue={filters.du} />
+            <Field name="au" label="Au" type="date" defaultValue={filters.au} />
+            <SelectField
+              name="compte"
+              label="Compte"
+              placeholder="Tous"
+              defaultValue={filters.compte ?? ""}
+              options={accounts.map((a) => ({ value: a.id, label: a.is_archived ? `${a.name} (archivé)` : a.name }))}
+            />
+            <SelectField
+              name="type"
+              label="Type"
+              placeholder="Tous"
+              defaultValue={filters.type ?? ""}
+              options={[
+                { value: "income", label: "Entrées" },
+                { value: "expense", label: "Sorties" },
+                { value: "transfer", label: "Virements internes" },
+              ]}
+            />
+            <SelectField
+              name="categorie"
+              label="Catégorie"
+              placeholder="Toutes"
+              defaultValue={filters.categorie ?? ""}
+              options={categories.map((c) => ({ value: c.id, label: c.name, group: c.type === "income" ? "Entrées" : "Sorties" }))}
+            />
+            <SelectField
+              name="statut"
+              label="Statut"
+              placeholder="Tous"
+              defaultValue={filters.statut ?? ""}
+              options={[
+                { value: "draft", label: "Brouillon" },
+                { value: "pending_approval", label: "En attente" },
+                { value: "approved", label: "Validée" },
+                { value: "rejected", label: "Rejetée" },
+              ]}
+            />
+            {seesAll && (
+              <SelectField
+                name="par"
+                label="Collaborateur"
+                placeholder="Tous"
+                defaultValue={filters.par ?? ""}
+                options={profiles.map((p) => ({ value: p.id, label: p.name }))}
+              />
+            )}
+          </div>
+        </details>
       </form>
 
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -162,8 +187,8 @@ async function Journal({ searchParams }: { searchParams: SearchParams }) {
           {hasFilters && " correspondant aux filtres"}
         </p>
         {(canSheets || canPdf) && total > 0 && (
-          <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Exporter la sélection">
-            <span className="type-small text-muted-foreground">Exporter la sélection :</span>
+          <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto [&>a]:flex-1 sm:[&>a]:flex-none" role="group" aria-label="Exporter la sélection">
+            <span className="type-small w-full text-muted-foreground sm:w-auto">Exporter la sélection :</span>
             {canSheets && (
               <>
                 <Button asChild size="sm" variant="outline">
@@ -193,58 +218,7 @@ async function Journal({ searchParams }: { searchParams: SearchParams }) {
       </div>
 
       {rows.length ? (
-        <div className="overflow-x-auto rounded-lg border">
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>Date</TableHead>
-                <TableHead>Type</TableHead>
-                <TableHead>Libellé</TableHead>
-                <TableHead>Catégorie</TableHead>
-                <TableHead>Compte</TableHead>
-                <TableHead className="text-right">Montant</TableHead>
-                <TableHead>Statut</TableHead>
-                {seesAll && <TableHead>Saisie par</TableHead>}
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {rows.map((t) => (
-                <TableRow key={t.id} className="relative">
-                  <TableCell>
-                    <TransactionDate value={t.transaction_date} />
-                  </TableCell>
-                  <TableCell>
-                    <TransactionTypeLabel type={t.type} reversal={Boolean(t.reverses_id)} />
-                  </TableCell>
-                  <TableCell className="max-w-72">
-                    <Link
-                      href={`/transactions/${t.id}`}
-                      className="line-clamp-1 font-medium after:absolute after:inset-0 hover:underline"
-                    >
-                      {t.notes || "Sans libellé"}
-                    </Link>
-                  </TableCell>
-                  <TableCell>
-                    <CategoryChip category={t.category} />
-                  </TableCell>
-                  <TableCell>
-                    <AccountFlow transaction={t} />
-                  </TableCell>
-                  <TableCell className="text-right">
-                    <TransactionAmount transaction={t} />
-                  </TableCell>
-                  <TableCell>
-                    <div className="flex flex-wrap gap-1.5">
-                      <StatusBadge status={t.status} />
-                      {isMissingReceipt(t) && <MissingReceiptBadge />}
-                    </div>
-                  </TableCell>
-                  {seesAll && <TableCell className="whitespace-nowrap">{t.created_by.name}</TableCell>}
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
-        </div>
+        <TransactionList rows={rows} showAuthor={seesAll} />
       ) : (
         <EmptyState title="Aucune opération">
           {hasFilters ? "Aucune opération ne correspond à ces filtres." : "Les opérations apparaîtront ici."}
@@ -268,9 +242,9 @@ function Pagination({ filters, page, pageCount }: { filters: JournalFilters; pag
     <nav aria-label="Pagination" className="flex items-center justify-between gap-4">
       {page > 1 ? (
         <Button asChild variant="outline">
-          <Link href={href(page - 1)}>
+          <Link href={href(page - 1)} aria-label="Page précédente">
             <ChevronLeft aria-hidden />
-            Précédent
+            <span className="hidden sm:inline">Précédent</span>
           </Link>
         </Button>
       ) : (
@@ -281,8 +255,8 @@ function Pagination({ filters, page, pageCount }: { filters: JournalFilters; pag
       </span>
       {page < pageCount ? (
         <Button asChild variant="outline">
-          <Link href={href(page + 1)}>
-            Suivant
+          <Link href={href(page + 1)} aria-label="Page suivante">
+            <span className="hidden sm:inline">Suivant</span>
             <ChevronRight aria-hidden />
           </Link>
         </Button>

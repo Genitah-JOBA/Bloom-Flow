@@ -1,4 +1,7 @@
+import Link from "next/link";
+import { Bell } from "lucide-react";
 import { can, ROLE_LABELS } from "@/shared/permissions";
+import { CountBubble } from "./count-bubble";
 import { MobileMenu } from "./mobile-menu";
 import { NAV_ITEMS, type NavBadges } from "./nav";
 import { NavLinks } from "./nav-links";
@@ -51,8 +54,25 @@ export function SidebarNav({ data }: { data: NavigationData }) {
 /** Menu du téléphone : bouton qui ouvre la navigation sur le côté. */
 export function MobileNav({ data }: { data: NavigationData }) {
   const { items, badges, summary } = navData(data);
-  const total = Object.values(badges).reduce((n, b) => n + (b?.count ?? 0), 0);
-  return <MobileMenu items={items} badges={badges} user={summary} alertCount={total} />;
+  const hasNotifications = items.some((i) => i.href === "/notifications");
+  const unread = badges["/notifications"]?.count ?? 0;
+  // Le compteur du menu reprend les autres alertes (la cloche a le sien).
+  const others = Object.entries(badges).reduce((n, [href, b]) => (href === "/notifications" ? n : n + (b?.count ?? 0)), 0);
+  return (
+    <div className="flex items-center gap-1">
+      {hasNotifications && (
+        <Link
+          href="/notifications"
+          aria-label={unread ? `Notifications (${unread} non lue${unread > 1 ? "s" : ""})` : "Notifications"}
+          className="relative grid size-11 place-items-center rounded-md text-foreground transition-colors outline-none hover:bg-card focus-visible:ring-3 focus-visible:ring-ring/50"
+        >
+          <Bell aria-hidden className="size-[22px]" />
+          {unread > 0 && <CountBubble count={unread} />}
+        </Link>
+      )}
+      <MobileMenu items={items} badges={badges} user={summary} alertCount={others} />
+    </div>
+  );
 }
 
 export function MainNavSkeleton() {

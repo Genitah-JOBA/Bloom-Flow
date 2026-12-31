@@ -23,7 +23,7 @@ export default function AppLayout({ children }: { children: ReactNode }) {
   return (
     <div className="flex flex-1 flex-col lg:flex-row">
       {/* Grand écran : barre latérale fixe */}
-      <aside className="dark sticky top-0 hidden h-dvh w-72 shrink-0 flex-col gap-8 border-r border-chocolat bg-background px-4 py-7 lg:flex">
+      <aside className="dark sticky top-0 hidden h-dvh w-64 shrink-0 flex-col gap-7 border-r border-chocolat bg-background px-3 py-6 lg:flex xl:w-72 xl:gap-8 xl:px-4 xl:py-7">
         <Link href="/" aria-label="BloomFlow, accueil" className="w-fit rounded-md px-3 outline-none focus-visible:ring-3 focus-visible:ring-ring/50">
           <Logo size="md" />
         </Link>
@@ -33,16 +33,16 @@ export default function AppLayout({ children }: { children: ReactNode }) {
       </aside>
 
       {/* Téléphone et tablette : barre du haut + menu latéral */}
-      <header className="dark sticky top-0 z-40 flex h-16 items-center justify-between gap-4 border-b border-chocolat bg-background px-4 sm:px-6 lg:hidden">
+      <header className="dark sticky top-0 z-40 flex min-h-16 items-center justify-between gap-3 border-b border-chocolat bg-background px-3 pt-[env(safe-area-inset-top)] sm:px-6 lg:hidden">
         <Link href="/" aria-label="BloomFlow, accueil" className="rounded-md outline-none focus-visible:ring-3 focus-visible:ring-ring/50">
           <Logo size="sm" />
         </Link>
-        <Suspense fallback={<div aria-hidden className="size-11 animate-pulse rounded-md bg-card" />}>
+        <Suspense fallback={<div aria-hidden className="h-11 w-24 animate-pulse rounded-md bg-card" />}>
           <Mobile />
         </Suspense>
       </header>
 
-      <main className="min-w-0 flex-1 px-4 py-8 sm:px-6 lg:px-10 lg:py-10">{children}</main>
+      <main className="min-w-0 flex-1 px-4 py-6 sm:px-6 sm:py-8 lg:px-8 lg:py-10 xl:px-10">{children}</main>
     </div>
   );
 }

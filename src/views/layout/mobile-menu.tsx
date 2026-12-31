@@ -7,6 +7,7 @@ import { Logo } from "@/views/brand/logo";
 import type { NavBadges, NavItem } from "./nav";
 import { NavLinks } from "./nav-links";
 import { UserCard, type UserSummary } from "./user-card";
+import { CountBubble } from "./count-bubble";
 
 /** Navigation du téléphone : panneau Espresso qui glisse depuis la gauche. */
 export function MobileMenu({
@@ -28,11 +29,11 @@ export function MobileMenu({
         className="relative grid size-11 place-items-center rounded-md text-foreground transition-colors outline-none hover:bg-card focus-visible:ring-3 focus-visible:ring-ring/50"
       >
         <Menu aria-hidden className="size-6" />
-        {alertCount > 0 && <span aria-hidden className="absolute top-2 right-2 size-2.5 rounded-full bg-brand ring-2 ring-background" />}
+        {alertCount > 0 && <CountBubble count={alertCount} />}
       </DialogPrimitive.Trigger>
       <DialogPrimitive.Portal>
         <DialogPrimitive.Overlay className="fixed inset-0 z-50 bg-espresso/60 data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=closed]:animate-out data-[state=closed]:fade-out-0" />
-        <DialogPrimitive.Content className="dark fixed inset-y-0 left-0 z-50 flex w-[min(20rem,calc(100%-3rem))] flex-col gap-6 bg-background px-4 py-5 text-foreground outline-none data-[state=open]:animate-in data-[state=open]:slide-in-from-left data-[state=closed]:animate-out data-[state=closed]:slide-out-to-left">
+        <DialogPrimitive.Content className="dark fixed inset-y-0 left-0 z-50 flex w-[min(20rem,calc(100%-3rem))] flex-col gap-5 border-r border-chocolat bg-background px-3 pt-[max(1.25rem,env(safe-area-inset-top))] pb-[max(1.25rem,env(safe-area-inset-bottom))] text-foreground outline-none sm:w-80 data-[state=open]:animate-in data-[state=open]:slide-in-from-left data-[state=closed]:animate-out data-[state=closed]:slide-out-to-left">
           <div className="flex items-center justify-between gap-4 px-2">
             <Logo size="md" />
             <DialogPrimitive.Close
