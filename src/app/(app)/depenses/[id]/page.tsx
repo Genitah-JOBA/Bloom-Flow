@@ -3,17 +3,16 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { ArrowLeft } from "lucide-react";
-import { Flash } from "@/components/app/flash";
-import { PageHeader, TableSkeleton } from "@/components/app/page-header";
-import { isMissingReceipt } from "@/components/bloomflow/transaction-parts";
-import { AttachReceiptForm } from "@/components/treasury/attach-receipt-form";
-import { ExpenseForm } from "@/components/treasury/expense-form";
-import { accountOptions, categoryOptions } from "@/components/treasury/options";
-import { DeleteDraftButton } from "@/components/treasury/transaction-actions";
-import { TransactionDetail } from "@/components/treasury/transaction-detail";
-import { requirePermission } from "@/lib/auth/dal";
-import { getAccounts, getCategories, getTransaction } from "@/lib/data/treasury";
-import { todayIso } from "@/lib/format";
+import { Flash } from "@/views/layout/flash";
+import { PageHeader, TableSkeleton } from "@/views/layout/page-header";
+import { isMissingReceipt } from "@/views/brand/transaction-parts";
+import { AttachReceiptForm } from "@/views/treasury/attach-receipt-form";
+import { ExpenseForm } from "@/views/treasury/expense-form";
+import { accountOptions, categoryOptions } from "@/views/treasury/options";
+import { DeleteDraftButton } from "@/views/treasury/transaction-actions";
+import { TransactionDetail } from "@/views/treasury/transaction-detail";
+import { loadMyExpense } from "@/server/controllers/expense.loaders";
+import { todayIso } from "@/shared/format";
 
 export const metadata: Metadata = { title: "Demande de dépense" };
 
@@ -42,12 +41,13 @@ export default function ExpensePage({ params, searchParams }: PageProps<"/depens
 }
 
 async function Expense({ params }: { params: Promise<{ id: string }> }) {
-  const [{ id }, user] = await Promise.all([params, requirePermission("expenses.submit")]);
-  const transaction = /^[0-9a-f-]{36}$/i.test(id) ? await getTransaction(id) : null;
-  if (!transaction || transaction.type !== "expense" || transaction.created_by.id !== user.id) notFound();
+  const { id } = await params;
+  const data = await loadMyExpense(id);
+  if (!data) notFound();
+  const { user, transaction, form } = data;
 
-  if (transaction.status === "draft") {
-    const [accounts, categories] = await Promise.all([getAccounts(), getCategories({ type: "expense" })]);
+  if (form) {
+    const { accounts, categories } = form;
     return (
       <div className="grid gap-8">
         <PageHeader

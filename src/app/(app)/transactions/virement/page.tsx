@@ -2,12 +2,11 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
 import { ArrowLeft } from "lucide-react";
-import { EmptyState, PageHeader, TableSkeleton } from "@/components/app/page-header";
-import { TransferForm } from "@/components/treasury/movement-forms";
-import { accountOptions } from "@/components/treasury/options";
-import { requirePermission } from "@/lib/auth/dal";
-import { getAccounts } from "@/lib/data/treasury";
-import { todayIso } from "@/lib/format";
+import { EmptyState, PageHeader, TableSkeleton } from "@/views/layout/page-header";
+import { TransferForm } from "@/views/treasury/movement-forms";
+import { accountOptions } from "@/views/treasury/options";
+import { loadTransferForm } from "@/server/controllers/transaction.loaders";
+import { todayIso } from "@/shared/format";
 
 export const metadata: Metadata = { title: "Nouveau virement interne" };
 
@@ -31,8 +30,7 @@ export default function NewTransferPage() {
 }
 
 async function Form() {
-  await requirePermission("treasury.record");
-  const accounts = await getAccounts();
+  const accounts = await loadTransferForm();
   if (accounts.length < 2) {
     return (
       <EmptyState title="Il faut au moins deux comptes">

@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ShieldX } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { Button } from "@/views/ui/button";
 
 export const metadata: Metadata = { title: "Accès refusé" };
 

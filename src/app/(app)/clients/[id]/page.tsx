@@ -3,15 +3,14 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { ArrowLeft, FilePlus2, ReceiptText } from "lucide-react";
-import { Flash } from "@/components/app/flash";
-import { EmptyState, PageHeader, TableSkeleton } from "@/components/app/page-header";
-import { DocList } from "@/components/invoicing/doc-list";
-import { ClientForm, DeleteClientButton } from "@/components/invoicing/client-form";
-import { Button } from "@/components/ui/button";
-import { requirePermission } from "@/lib/auth/dal";
-import { getClient, getInvoices } from "@/lib/data/invoicing";
-import { todayIso } from "@/lib/format";
-import { CLIENT_KIND_LABEL } from "@/lib/invoicing/labels";
+import { Flash } from "@/views/layout/flash";
+import { EmptyState, PageHeader, TableSkeleton } from "@/views/layout/page-header";
+import { DocList } from "@/views/invoicing/doc-list";
+import { ClientForm, DeleteClientButton } from "@/views/invoicing/client-form";
+import { Button } from "@/views/ui/button";
+import { loadClient } from "@/server/controllers/client.loaders";
+import { todayIso } from "@/shared/format";
+import { CLIENT_KIND_LABEL } from "@/shared/invoicing/labels";
 
 export const metadata: Metadata = { title: "Fiche client" };
 
@@ -33,11 +32,10 @@ export default function ClientPage({ params, searchParams }: PageProps<"/clients
 }
 
 async function ClientDetail({ params }: { params: Promise<{ id: string }> }) {
-  await requirePermission("invoices.manage");
   const { id } = await params;
-  if (!/^[0-9a-f-]{36}$/i.test(id)) notFound();
-  const [client, docs] = await Promise.all([getClient(id), getInvoices({ clientId: id })]);
-  if (!client) notFound();
+  const data = await loadClient(id);
+  if (!data) notFound();
+  const { client, documents: docs } = data;
 
   return (
     <div className="grid gap-12">

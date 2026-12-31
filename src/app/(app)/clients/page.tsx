@@ -2,14 +2,13 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
 import { Plus, Search } from "lucide-react";
-import { Flash } from "@/components/app/flash";
-import { EmptyState, PageHeader, TableSkeleton } from "@/components/app/page-header";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { CLIENT_KIND_LABEL, fiscalLine } from "@/lib/invoicing/labels";
-import { requirePermission } from "@/lib/auth/dal";
-import { getClients } from "@/lib/data/invoicing";
+import { Flash } from "@/views/layout/flash";
+import { EmptyState, PageHeader, TableSkeleton } from "@/views/layout/page-header";
+import { Button } from "@/views/ui/button";
+import { Input } from "@/views/ui/input";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/views/ui/table";
+import { CLIENT_KIND_LABEL, fiscalLine } from "@/shared/invoicing/labels";
+import { loadClients } from "@/server/controllers/client.loaders";
 
 export const metadata: Metadata = { title: "Clients" };
 
@@ -40,10 +39,9 @@ export default function ClientsPage({ searchParams }: PageProps<"/clients">) {
 }
 
 async function ClientList({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
-  await requirePermission("invoices.manage");
   const sp = await searchParams;
   const q = typeof sp.q === "string" ? sp.q.trim().slice(0, 100) : "";
-  const clients = await getClients(q || undefined);
+  const clients = await loadClients(q || undefined);
 
   return (
     <div className="grid gap-4">

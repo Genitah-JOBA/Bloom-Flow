@@ -1,13 +1,13 @@
 import { Info, TriangleAlert } from "lucide-react";
-import { Amount, Variation } from "@/components/bloomflow/amount";
-import { KpiCard } from "@/components/bloomflow/kpi-card";
-import { Logo, LogoIcon } from "@/components/bloomflow/logo";
-import { StatusBadge } from "@/components/bloomflow/status-badge";
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { Amount, Variation } from "@/views/brand/amount";
+import { KpiCard } from "@/views/brand/kpi-card";
+import { Logo, LogoIcon } from "@/views/brand/logo";
+import { StatusBadge } from "@/views/brand/status-badge";
+import { Alert, AlertDescription, AlertTitle } from "@/views/ui/alert";
+import { Button } from "@/views/ui/button";
+import { Input } from "@/views/ui/input";
+import { Label } from "@/views/ui/label";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/views/ui/table";
 
 // Démonstration de la charte graphique (docs/charte-graphique/README.md).
 const EXPENSES = [

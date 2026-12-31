@@ -3,18 +3,16 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { ArrowLeft, ArrowRight, Download, FileText, Landmark, UserRound } from "lucide-react";
-import { Flash } from "@/components/app/flash";
-import { PageHeader, TableSkeleton } from "@/components/app/page-header";
-import { DocStatusBadge } from "@/components/invoicing/doc-status";
-import { DocumentActions } from "@/components/invoicing/document-actions";
-import { DocumentView } from "@/components/invoicing/document-view";
-import { accountOptions, categoryOptions } from "@/components/treasury/options";
-import { Button } from "@/components/ui/button";
-import { requirePermission } from "@/lib/auth/dal";
-import { getCompanySettings, getInvoice } from "@/lib/data/invoicing";
-import { getAccounts, getCategories } from "@/lib/data/treasury";
-import { formatAmount, formatDate, todayIso } from "@/lib/format";
-import { DOC_LABEL, displayStatus } from "@/lib/invoicing/labels";
+import { Flash } from "@/views/layout/flash";
+import { PageHeader, TableSkeleton } from "@/views/layout/page-header";
+import { DocStatusBadge } from "@/views/invoicing/doc-status";
+import { DocumentActions } from "@/views/invoicing/document-actions";
+import { DocumentView } from "@/views/invoicing/document-view";
+import { accountOptions, categoryOptions } from "@/views/treasury/options";
+import { Button } from "@/views/ui/button";
+import { loadInvoice } from "@/server/controllers/invoice.loaders";
+import { formatAmount, formatDate } from "@/shared/format";
+import { DOC_LABEL } from "@/shared/invoicing/labels";
 
 export const metadata: Metadata = { title: "Document" };
 
@@ -46,21 +44,11 @@ export default function InvoicePage({ params, searchParams }: PageProps<"/factur
 }
 
 async function InvoiceDetailView({ params }: { params: Promise<{ id: string }> }) {
-  await requirePermission("invoices.manage");
   const { id } = await params;
-  if (!/^[0-9a-f-]{36}$/i.test(id)) notFound();
-  const doc = await getInvoice(id);
-  if (!doc) notFound();
-
-  const today = todayIso();
-  const status = displayStatus(doc, today);
+  const data = await loadInvoice(id);
+  if (!data) notFound();
+  const { doc, company, today, status, payable: canPay, accounts, categories } = data;
   const label = DOC_LABEL[doc.type];
-  const canPay = doc.type === "invoice" && (status === "sent" || status === "overdue");
-  const [company, accounts, categories] = await Promise.all([
-    getCompanySettings(),
-    canPay ? getAccounts() : Promise.resolve([]),
-    canPay ? getCategories({ type: "income" }) : Promise.resolve([]),
-  ]);
   const incomeCategories = categoryOptions(categories);
   const defaultCategory = categories.find((c) => c.name === "Ventes et prestations")?.id ?? incomeCategories[0]?.value;
   const title = doc.invoice_number ?? `${label.one} — brouillon`;
@@ -97,7 +85,7 @@ async function InvoiceDetailView({ params }: { params: Promise<{ id: string }> }
         number={doc.invoice_number}
         converted={!!doc.converted}
         amountLabel={formatAmount(doc.total_ttc, { currency: doc.currency })}
-        accounts={accountOptions(accounts).filter((a) => a.currency === doc.currency)}
+        accounts={accountOptions(accounts)}
         categories={incomeCategories}
         defaultCategory={defaultCategory}
         today={today}
@@ -137,7 +125,7 @@ async function InvoiceDetailView({ params }: { params: Promise<{ id: string }> }
         )}
       </ul>
 
-      {canPay && !accounts.some((a) => !a.is_archived && a.currency === doc.currency) && (
+      {canPay && !accounts.some((a) => !a.is_archived) && (
         <p className="type-small rounded-md border border-sable bg-card px-3 py-2.5 text-brand">
           Aucun compte actif en {doc.currency} : créez-en un dans « Comptes et catégories » pour enregistrer l&apos;encaissement.
         </p>

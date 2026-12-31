@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { Inter, Libre_Baskerville, Pacifico } from "next/font/google";
-import { TooltipProvider } from "@/components/ui/tooltip";
+import { TooltipProvider } from "@/views/ui/tooltip";
 import "./globals.css";
 
 // Charte graphique BloomFlow :

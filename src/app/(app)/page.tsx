@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { Check, Minus } from "lucide-react";
-import { requireUser } from "@/lib/auth/dal";
-import { can, PERMISSION_LABELS, PERMISSIONS, ROLE_LABELS, type Permission } from "@/lib/auth/permissions";
+import { loadCurrentUser } from "@/server/controllers/session.loaders";
+import { can, PERMISSION_LABELS, PERMISSIONS, ROLE_LABELS, type Permission } from "@/shared/permissions";
 
 export const metadata: Metadata = { title: "Accueil" };
 
@@ -10,7 +10,7 @@ const PHASES = [
   { n: 1, title: "Socle : base de données, sécurité et connexion", done: true },
   { n: 2, title: "Trésorerie et validation des dépenses", done: true },
   { n: 3, title: "Facturation, devis et clients", done: true },
-  { n: 4, title: "Tableau de bord, exports et mise en production", done: false },
+  { n: 4, title: "Tableau de bord, exports et mise en production", done: false, current: true },
 ];
 
 export default function HomePage() {
@@ -38,7 +38,7 @@ export default function HomePage() {
               </span>
               <div>
                 <p className="type-eyebrow text-muted-foreground">
-                  Phase {phase.n} · {phase.done ? "Livrée" : "À venir"}
+                  Phase {phase.n} · {phase.done ? "Livrée" : "current" in phase && phase.current ? "En cours : reste la mise en production" : "À venir"}
                 </p>
                 <p className="mt-1 font-semibold text-foreground">{phase.title}</p>
               </div>
@@ -51,7 +51,7 @@ export default function HomePage() {
 }
 
 async function Welcome() {
-  const user = await requireUser();
+  const user = await loadCurrentUser();
   const firstName = (user.fullName || user.email).split(/\s+/)[0];
   const permissions = Object.keys(PERMISSIONS) as Permission[];
 

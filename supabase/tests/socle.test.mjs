@@ -304,6 +304,88 @@ await ko("le journal ne se modifie pas via l'API", "admin", `update public.audit
 await ko("le journal ne se modifie pas même en SQL direct", "postgres", `delete from public.audit_logs`, /ajout seul/);
 await ko("ni TRUNCATE", "postgres", `truncate public.audit_logs`, /ajout seul/);
 
+console.log("\nTableau de bord (phase 4)");
+await ko("l'Investisseur n'a pas de tableau de bord", "inv", `select public.dashboard_summary()`, /réservé/);
+await ko("ni les courbes", "inv", `select * from public.dashboard_monthly(6)`, /réservé/);
+await ko("les mouvements internes ne sont pas exposés", "dg", `select * from public.dashboard_movements`, /permission/);
+await ko("la période est bornée", "admin", `select * from public.dashboard_monthly(48)`, /entre 1 et 24/);
+const [sumDg] = (await ok("le DG lit les indicateurs globaux", "dg", `select public.dashboard_summary() as s`, (r) => r[0].s.accounts.length > 0)) ?? [];
+await ok("  → le DG ne voit pas le détail des factures échues", "dg", `select public.dashboard_summary()->'overdue'->'items' as i`, (r) => r[0].i.length === 0);
+// Calcul indépendant, en SQL direct, de ce que la fonction doit renvoyer.
+const [ref] = (await ok("référence calculée directement", "postgres", `
+  select
+    (select coalesce(sum(balance), 0) from public.accounts where not is_archived and currency = 'MGA') as consolidated,
+    (select coalesce(sum(case when t.reverses_id is null then t.amount else -t.amount end), 0)
+       from public.transactions t join public.accounts a on a.id = t.account_id
+      where t.status = 'approved' and t.type = 'income' and a.currency = 'MGA'
+        and t.transaction_date >= date_trunc('month', public.today_mg()) and t.transaction_date <= public.today_mg()) as income,
+    (select coalesce(sum(case when t.reverses_id is null then t.amount else -t.amount end), 0)
+       from public.transactions t join public.accounts a on a.id = t.account_id
+      where t.status = 'approved' and t.type = 'expense' and a.currency = 'MGA'
+        and t.transaction_date >= date_trunc('month', public.today_mg()) and t.transaction_date <= public.today_mg()) as expense,
+    (select count(*)::int from public.transactions where type = 'expense' and status = 'pending_approval') as pending`)) ?? [];
+await ok("  → solde consolidé, encaissements, décaissements et attente exacts", "dg", `select public.dashboard_summary() as s`, (r) => {
+  const s = r[0].s;
+  return Number(s.consolidated_mga) === Number(ref.consolidated) && Number(s.month_income_mga) === Number(ref.income)
+    && Number(s.month_expense_mga) === Number(ref.expense) && Number(s.pending.count) === ref.pending;
+});
+await ok("courbe sur 6 mois : 6 points, le mois courant reprend les totaux du mois", "cto", `select * from public.dashboard_monthly(6)`, (r) =>
+  r.length === 6 && Number(r[5].income) === Number(ref.income) && Number(r[5].expense) === Number(ref.expense));
+await ok("répartition des dépenses : total cohérent avec la courbe", "admin", `
+  select (select coalesce(sum(total), 0) from public.dashboard_expenses_by_category(12)) as parts,
+         (select coalesce(sum(expense), 0) from public.dashboard_monthly(12)) as curve`, (r) => Number(r[0].parts) === Number(r[0].curve));
+await ok("un compte en euros sans taux est signalé et exclu", "admin", `
+  insert into public.accounts (name, type, currency, initial_balance) values ('Banque EUR', 'bank', 'EUR', 1000) returning id`);
+await ok("  → devise EUR manquante, consolidé inchangé", "admin", `select public.dashboard_summary() as s`, (r) =>
+  r[0].s.missing_rates.includes("EUR") && Number(r[0].s.consolidated_mga) === Number(ref.consolidated));
+const [eurTotal] = (await ok("total des comptes en euros", "postgres", `select sum(balance) as total from public.accounts where currency = 'EUR' and not is_archived`)) ?? [];
+await ok("taux saisi : 1 € = 5 000 Ar", "admin", `update public.company_settings set eur_rate = 5000 returning eur_rate`);
+await ok("  → consolidé = comptes MGA + euros × 5 000", "dg", `select public.dashboard_summary() as s`, (r) =>
+  !r[0].s.missing_rates.includes("EUR") && Number(r[0].s.consolidated_mga) === Number(ref.consolidated) + Number(eurTotal.total) * 5000);
+await ko("un taux doit être positif", "admin", `update public.company_settings set usd_rate = 0`, /check|usd_rate/);
+
+console.log("\nMatrice de sécurité par rôle (phase 4)");
+// Ce que chaque rôle voit de chaque table, comparé au contenu réel (lu en superutilisateur).
+// all = toutes les lignes, none = aucune, self = uniquement les siennes.
+const MATRIX = {
+  profiles:         { admin: "all", dg: "self", cto: "self", inv: "all",  unknown: "self" },
+  accounts:         { admin: "all", dg: "all",  cto: "all",  inv: "none", unknown: "none" },
+  account_labels:   { admin: "all", dg: "all",  cto: "all",  inv: "all",  unknown: "none" },
+  categories:       { admin: "all", dg: "all",  cto: "all",  inv: "all",  unknown: "none" },
+  transactions:     { admin: "all", dg: "self", cto: "self", inv: "all",  unknown: "none" },
+  clients:          { admin: "all", dg: "none", cto: "none", inv: "none", unknown: "none" },
+  invoices:         { admin: "all", dg: "none", cto: "none", inv: "none", unknown: "none" },
+  invoice_items:    { admin: "all", dg: "none", cto: "none", inv: "none", unknown: "none" },
+  company_settings: { admin: "all", dg: "none", cto: "none", inv: "none", unknown: "none" },
+  audit_logs:       { admin: "all", dg: "none", cto: "none", inv: "none", unknown: "none" },
+};
+const OWNER = { profiles: "id", transactions: "created_by" };
+for (const [table, rules] of Object.entries(MATRIX)) {
+  // La vue account_labels filtre sur le rôle connecté : sa référence est la table des comptes.
+  const [{ n: total }] = await q(`select count(*)::int as n from public.${table === "account_labels" ? "accounts" : table}`);
+  for (const [who, rule] of Object.entries(rules)) {
+    const owner = OWNER[table];
+    const [{ n: own }] = owner ? await q(`select count(*)::int as n from public.${table} where ${owner} = '${U[who]}'`) : [{ n: 0 }];
+    const expected = rule === "all" ? total : rule === "self" ? own : 0;
+    await ok(`${table} · ${who} : ${rule === "all" ? "tout" : rule === "self" ? "ses lignes" : "rien"} (${expected}/${total})`, who,
+      `select ${owner ? `count(*) filter (where ${owner} <> '${U[who]}')::int as foreign,` : "0 as foreign,"} count(*)::int as n from public.${table}`,
+      (r) => r[0].n === expected && (rule !== "self" || r[0].foreign === 0) && (rule !== "all" || total > 0 || table === "audit_logs"));
+  }
+}
+for (const who of ["admin", "dg", "cto", "inv"]) {
+  await ko(`invoice_counters · ${who} : aucun accès`, who, `select * from public.invoice_counters`, /permission/);
+}
+// Écritures refusées à l'Investisseur (lecture seule) et aux rôles non financiers.
+await ko("l'Investisseur ne crée pas de transaction", "inv", `insert into public.transactions (type, amount, account_id, category_id, notes)
+  values ('income', 1, '${caisse}', '${ventes}', 'x')`, /row-level security|permission|Seul le Directeur financier/);
+await ok("l'Investisseur ne modifie aucune transaction", "inv", `update public.transactions set notes = 'x' returning id`, (r) => r.length === 0);
+await ok("le DG ne modifie pas les mentions légales", "dg", `update public.company_settings set legal_name = 'x' returning id`, (r) => r.length === 0);
+await ok("le CTO ne modifie pas un compte", "cto", `update public.accounts set name = 'x' returning id`, (r) => r.length === 0);
+await ko("le DG ne crée pas de client", "dg", `insert into public.clients (name) values ('x')`, /row-level security/);
+await ko("l'Investisseur ne change pas son propre rôle", "inv", `update public.profiles set role = 'admin' where id = '${U.inv}'`, /Directeur financier|réservé|rôle/i);
+await ko("l'admin ne se désactive pas lui-même", "admin", `update public.profiles set is_active = false where id = '${U.admin}'`, /propre|vous-même|soi/i);
+await ko("le CTO ne lance pas une conversion de devis", "cto", `select public.convert_quote_to_invoice('${qt.id}')`, /réservé|permission|Directeur/i);
+
 console.log("\nStockage");
 await ok("le DG dépose dans son dossier", "dg", `insert into storage.objects (bucket_id, name) values ('receipts', '${U.dg}/recu-2.jpg') returning id`);
 await ko("le DG ne dépose pas dans un autre dossier", "dg", `insert into storage.objects (bucket_id, name) values ('receipts', '${U.cto}/x.jpg')`, /row-level security/);

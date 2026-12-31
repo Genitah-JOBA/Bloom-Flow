@@ -3,12 +3,11 @@ import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { Suspense } from "react";
 import { ArrowLeft } from "lucide-react";
-import { PageHeader, TableSkeleton } from "@/components/app/page-header";
-import { InvoiceEditor } from "@/components/invoicing/invoice-editor";
-import { requirePermission } from "@/lib/auth/dal";
-import { getClients, getCompanySettings, getInvoice } from "@/lib/data/invoicing";
-import { todayIso } from "@/lib/format";
-import { DOC_LABEL } from "@/lib/invoicing/labels";
+import { PageHeader, TableSkeleton } from "@/views/layout/page-header";
+import { InvoiceEditor } from "@/views/invoicing/invoice-editor";
+import { loadInvoiceDraft } from "@/server/controllers/invoice.loaders";
+import { todayIso } from "@/shared/format";
+import { DOC_LABEL } from "@/shared/invoicing/labels";
 
 export const metadata: Metadata = { title: "Modifier le brouillon" };
 
@@ -29,12 +28,11 @@ export default function EditInvoicePage({ params, searchParams }: PageProps<"/fa
 }
 
 async function EditInvoice({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<SP> }) {
-  await requirePermission("invoices.manage");
   const { id } = await params;
-  if (!/^[0-9a-f-]{36}$/i.test(id)) notFound();
-  const [doc, clients, company, sp] = await Promise.all([getInvoice(id), getClients(), getCompanySettings(), searchParams]);
-  if (!doc) notFound();
-  if (doc.status !== "draft") redirect(`/factures/${id}`);
+  const [data, sp] = await Promise.all([loadInvoiceDraft(id), searchParams]);
+  if (!data) notFound();
+  if (data === "issued") redirect(`/factures/${id}`);
+  const { doc, clients, defaultTaxRate, defaultDelay } = data;
   const erreur = typeof sp.erreur === "string" ? sp.erreur.slice(0, 300) : undefined;
 
   return (
@@ -47,8 +45,8 @@ async function EditInvoice({ params, searchParams }: { params: Promise<{ id: str
       <InvoiceEditor
         type={doc.type}
         clients={clients.map((c) => ({ value: c.id, label: c.name }))}
-        defaultTaxRate={Number(company?.default_tax_rate ?? 20)}
-        defaultDelay={doc.type === "quote" ? (company?.quote_validity_days ?? 30) : (company?.payment_terms_days ?? 30)}
+        defaultTaxRate={defaultTaxRate}
+        defaultDelay={defaultDelay}
         today={todayIso()}
         errorMessage={erreur}
         initial={{

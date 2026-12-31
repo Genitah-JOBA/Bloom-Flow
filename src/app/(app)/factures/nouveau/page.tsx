@@ -2,14 +2,13 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
 import { ArrowLeft, UserPlus } from "lucide-react";
-import { EmptyState, PageHeader, TableSkeleton } from "@/components/app/page-header";
-import { InvoiceEditor } from "@/components/invoicing/invoice-editor";
-import { Button } from "@/components/ui/button";
-import { requirePermission } from "@/lib/auth/dal";
-import { getClients, getCompanySettings } from "@/lib/data/invoicing";
-import { todayIso } from "@/lib/format";
-import { DOC_LABEL } from "@/lib/invoicing/labels";
-import type { InvoiceType } from "@/lib/supabase/database.types";
+import { EmptyState, PageHeader, TableSkeleton } from "@/views/layout/page-header";
+import { InvoiceEditor } from "@/views/invoicing/invoice-editor";
+import { Button } from "@/views/ui/button";
+import { loadNewInvoice } from "@/server/controllers/invoice.loaders";
+import { todayIso } from "@/shared/format";
+import { DOC_LABEL } from "@/shared/invoicing/labels";
+import type { InvoiceType } from "@/shared/types/database.types";
 
 export const metadata: Metadata = { title: "Nouveau document" };
 
@@ -30,11 +29,10 @@ export default function NewInvoicePage({ searchParams }: PageProps<"/factures/no
 }
 
 async function NewInvoice({ searchParams }: { searchParams: Promise<SP> }) {
-  await requirePermission("invoices.manage");
   const sp = await searchParams;
   const type: InvoiceType = sp.type === "quote" ? "quote" : "invoice";
   const clientParam = typeof sp.client === "string" ? sp.client : undefined;
-  const [clients, company] = await Promise.all([getClients(), getCompanySettings()]);
+  const { clients, defaultTaxRate, defaultDelay } = await loadNewInvoice(type);
   const label = DOC_LABEL[type];
 
   const header = (
@@ -69,8 +67,8 @@ async function NewInvoice({ searchParams }: { searchParams: Promise<SP> }) {
         type={type}
         clients={clients.map((c) => ({ value: c.id, label: c.name }))}
         defaultClientId={clients.some((c) => c.id === clientParam) ? clientParam : undefined}
-        defaultTaxRate={Number(company?.default_tax_rate ?? 20)}
-        defaultDelay={type === "quote" ? (company?.quote_validity_days ?? 30) : (company?.payment_terms_days ?? 30)}
+        defaultTaxRate={defaultTaxRate}
+        defaultDelay={defaultDelay}
         today={todayIso()}
       />
     </>

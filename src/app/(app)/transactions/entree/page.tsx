@@ -2,12 +2,11 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
 import { ArrowLeft } from "lucide-react";
-import { EmptyState, PageHeader, TableSkeleton } from "@/components/app/page-header";
-import { IncomeForm } from "@/components/treasury/movement-forms";
-import { accountOptions, categoryOptions } from "@/components/treasury/options";
-import { requirePermission } from "@/lib/auth/dal";
-import { getAccounts, getCategories } from "@/lib/data/treasury";
-import { todayIso } from "@/lib/format";
+import { EmptyState, PageHeader, TableSkeleton } from "@/views/layout/page-header";
+import { IncomeForm } from "@/views/treasury/movement-forms";
+import { accountOptions, categoryOptions } from "@/views/treasury/options";
+import { loadIncomeForm } from "@/server/controllers/transaction.loaders";
+import { todayIso } from "@/shared/format";
 
 export const metadata: Metadata = { title: "Nouvelle entrée" };
 
@@ -31,8 +30,7 @@ export default function NewIncomePage() {
 }
 
 async function Form() {
-  await requirePermission("treasury.record");
-  const [accounts, categories] = await Promise.all([getAccounts(), getCategories({ type: "income" })]);
+  const { accounts, categories } = await loadIncomeForm();
   if (!accounts.length || !categories.length) {
     return (
       <EmptyState title="Configuration incomplète">

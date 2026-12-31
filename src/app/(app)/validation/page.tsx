@@ -2,29 +2,22 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
 import { ChevronLeft, ChevronRight, FileText, Paperclip, TriangleAlert } from "lucide-react";
-import { EmptyState, PageHeader, TableSkeleton } from "@/components/app/page-header";
-import { StatusBadge } from "@/components/bloomflow/status-badge";
+import { EmptyState, PageHeader, TableSkeleton } from "@/views/layout/page-header";
+import { StatusBadge } from "@/views/brand/status-badge";
 import {
   CategoryChip,
   isMissingReceipt,
   MissingReceiptBadge,
   TransactionAmount,
   TransactionDate,
-} from "@/components/bloomflow/transaction-parts";
-import { Button } from "@/components/ui/button";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { ApprovalActions } from "@/components/treasury/transaction-actions";
-import { requirePermission } from "@/lib/auth/dal";
-import {
-  getAccounts,
-  getApprovalCounts,
-  getDecidedExpenses,
-  getMissingReceipts,
-  getPendingExpenses,
-  type TransactionView,
-} from "@/lib/data/treasury";
-import { cn } from "@/lib/utils";
-import { formatAmount, formatDateTime } from "@/lib/format";
+} from "@/views/brand/transaction-parts";
+import { Button } from "@/views/ui/button";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/views/ui/table";
+import { ApprovalActions } from "@/views/treasury/transaction-actions";
+import { loadApprovalCounts, loadApprovalQueue, loadDecidedExpenses } from "@/server/controllers/approval.loaders";
+import { type TransactionView } from "@/shared/types/domain";
+import { cn } from "@/shared/utils";
+import { formatAmount, formatDateTime } from "@/shared/format";
 
 export const metadata: Metadata = { title: "Validation des dépenses" };
 
@@ -64,8 +57,7 @@ export default function ApprovalsPage({ searchParams }: PageProps<"/validation">
 }
 
 async function Approvals({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
-  await requirePermission("expenses.approve");
-  const [{ tab, page, missingOnly }, counts] = await Promise.all([searchParams.then(readParams), getApprovalCounts()]);
+  const [{ tab, page, missingOnly }, counts] = await Promise.all([searchParams.then(readParams), loadApprovalCounts()]);
   const tabs: { id: Tab; label: string; count: number }[] = [
     { id: "attente", label: "En attente", count: counts.pending },
     { id: "validees", label: "Validées", count: counts.approved },
@@ -98,7 +90,7 @@ async function Approvals({ searchParams }: { searchParams: Promise<Record<string
 }
 
 async function Queue() {
-  const [pending, accounts] = await Promise.all([getPendingExpenses(), getAccounts({ includeArchived: true })]);
+  const { pending, accounts } = await loadApprovalQueue();
   const balances = new Map(accounts.map((a) => [a.id, a]));
 
   if (!pending.length) {
@@ -205,10 +197,7 @@ async function Decided({
   missingOnly: boolean;
 }) {
   const tab: Tab = status === "approved" ? "validees" : "rejetees";
-  const [result, missing] = await Promise.all([
-    missingOnly ? null : getDecidedExpenses(status, page),
-    status === "approved" ? getMissingReceipts() : null,
-  ]);
+  const { result, missing } = await loadDecidedExpenses(status, page, missingOnly);
   const rows = missingOnly ? (missing ?? []) : (result?.rows ?? []);
 
   return (

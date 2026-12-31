@@ -1,10 +1,10 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
-import { AuthShell } from "@/components/auth/auth-shell";
-import { EmailLinkHandler } from "@/components/auth/email-link-handler";
-import { LoginForm } from "@/components/auth/login-form";
-import { SetupNotice } from "@/components/auth/setup-notice";
-import { isSupabaseConfigured } from "@/lib/supabase/config";
+import { AuthShell } from "@/views/auth/auth-shell";
+import { EmailLinkHandler } from "@/views/auth/email-link-handler";
+import { LoginForm } from "@/views/auth/login-form";
+import { SetupNotice } from "@/views/auth/setup-notice";
+import { isSupabaseConfigured } from "@/shared/config";
 
 export const metadata: Metadata = { title: "Connexion" };
 

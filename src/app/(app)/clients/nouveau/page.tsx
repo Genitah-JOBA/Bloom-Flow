@@ -2,9 +2,9 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
 import { ArrowLeft } from "lucide-react";
-import { PageHeader, TableSkeleton } from "@/components/app/page-header";
-import { ClientForm } from "@/components/invoicing/client-form";
-import { requirePermission } from "@/lib/auth/dal";
+import { PageHeader, TableSkeleton } from "@/views/layout/page-header";
+import { ClientForm } from "@/views/invoicing/client-form";
+import { loadNewClient } from "@/server/controllers/client.loaders";
 
 export const metadata: Metadata = { title: "Nouveau client" };
 
@@ -24,7 +24,7 @@ export default function NewClientPage({ searchParams }: PageProps<"/clients/nouv
 }
 
 async function NewClient({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
-  await requirePermission("invoices.manage");
+  await loadNewClient();
   const { next } = await searchParams;
   return <ClientForm next={next === "devis" || next === "facture" ? next : undefined} />;
 }

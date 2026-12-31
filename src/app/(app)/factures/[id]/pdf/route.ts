@@ -1,17 +1,14 @@
-import { requirePermission } from "@/lib/auth/dal";
-import { getCompanySettings, getInvoice } from "@/lib/data/invoicing";
-import { DOC_LABEL } from "@/lib/invoicing/labels";
-import { renderInvoicePdf } from "@/lib/invoicing/pdf";
+import { loadInvoicePdf } from "@/server/controllers/invoice.loaders";
+import { DOC_LABEL } from "@/shared/invoicing/labels";
+import { renderInvoicePdf } from "@/views/pdf/invoice-document";
 
 /** PDF d'un devis ou d'une facture, généré à la demande (jamais stocké). */
 export async function GET(_request: Request, { params }: RouteContext<"/factures/[id]/pdf">) {
-  await requirePermission("invoices.manage");
   const { id } = await params;
-  if (!/^[0-9a-f-]{36}$/i.test(id)) return new Response("Document introuvable", { status: 404 });
+  const data = await loadInvoicePdf(id);
+  if (!data) return new Response("Document introuvable", { status: 404 });
 
-  const [doc, company] = await Promise.all([getInvoice(id), getCompanySettings()]);
-  if (!doc) return new Response("Document introuvable", { status: 404 });
-
+  const { doc, company } = data;
   const pdf = await renderInvoicePdf(doc, company);
   const name = `${doc.invoice_number ?? `${DOC_LABEL[doc.type].one}-brouillon`}.pdf`.replace(/[^\w.-]+/g, "-");
   return new Response(new Uint8Array(pdf), {

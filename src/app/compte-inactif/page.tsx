@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { Clock } from "lucide-react";
-import { AuthIcon, AuthShell } from "@/components/auth/auth-shell";
-import { SignOutButton } from "@/components/auth/sign-out-button";
+import { AuthIcon, AuthShell } from "@/views/auth/auth-shell";
+import { SignOutButton } from "@/views/auth/sign-out-button";
 
 export const metadata: Metadata = { title: "Compte en attente d'activation" };
 

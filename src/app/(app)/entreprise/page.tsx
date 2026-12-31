@@ -1,9 +1,8 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
-import { EmptyState, PageHeader, TableSkeleton } from "@/components/app/page-header";
-import { CompanyForm } from "@/components/invoicing/company-form";
-import { requirePermission } from "@/lib/auth/dal";
-import { getCompanySettings } from "@/lib/data/invoicing";
+import { EmptyState, PageHeader, TableSkeleton } from "@/views/layout/page-header";
+import { CompanyForm } from "@/views/invoicing/company-form";
+import { loadCompany } from "@/server/controllers/company.loaders";
 
 export const metadata: Metadata = { title: "Entreprise" };
 
@@ -23,8 +22,7 @@ export default function CompanyPage() {
 }
 
 async function Company() {
-  await requirePermission("invoices.manage");
-  const company = await getCompanySettings();
+  const company = await loadCompany();
   if (!company) {
     return (
       <EmptyState title="Paramètres introuvables">

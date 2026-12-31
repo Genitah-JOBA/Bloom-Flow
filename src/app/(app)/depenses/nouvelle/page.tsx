@@ -2,12 +2,11 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
 import { ArrowLeft } from "lucide-react";
-import { EmptyState, PageHeader, TableSkeleton } from "@/components/app/page-header";
-import { ExpenseForm } from "@/components/treasury/expense-form";
-import { accountOptions, categoryOptions } from "@/components/treasury/options";
-import { requirePermission } from "@/lib/auth/dal";
-import { getAccounts, getCategories } from "@/lib/data/treasury";
-import { todayIso } from "@/lib/format";
+import { EmptyState, PageHeader, TableSkeleton } from "@/views/layout/page-header";
+import { ExpenseForm } from "@/views/treasury/expense-form";
+import { accountOptions, categoryOptions } from "@/views/treasury/options";
+import { loadExpenseForm } from "@/server/controllers/expense.loaders";
+import { todayIso } from "@/shared/format";
 
 export const metadata: Metadata = { title: "Nouvelle demande de dépense" };
 
@@ -31,8 +30,7 @@ export default function NewExpensePage() {
 }
 
 async function NewExpense() {
-  const user = await requirePermission("expenses.submit");
-  const [accounts, categories] = await Promise.all([getAccounts(), getCategories({ type: "expense" })]);
+  const { user, accounts, categories } = await loadExpenseForm();
 
   if (!accounts.length || !categories.length) {
     return (

@@ -3,15 +3,13 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { ArrowLeft } from "lucide-react";
-import { Flash } from "@/components/app/flash";
-import { PageHeader, TableSkeleton } from "@/components/app/page-header";
-import { TYPE_LABELS } from "@/components/bloomflow/transaction-parts";
-import { ApprovalActions, ReverseDialog } from "@/components/treasury/transaction-actions";
-import { TransactionDetail } from "@/components/treasury/transaction-detail";
-import { requireUser } from "@/lib/auth/dal";
-import { can } from "@/lib/auth/permissions";
-import { getTransaction } from "@/lib/data/treasury";
-import { formatAmount, formatDate } from "@/lib/format";
+import { Flash } from "@/views/layout/flash";
+import { PageHeader, TableSkeleton } from "@/views/layout/page-header";
+import { TYPE_LABELS } from "@/views/brand/transaction-parts";
+import { ApprovalActions, ReverseDialog } from "@/views/treasury/transaction-actions";
+import { TransactionDetail } from "@/views/treasury/transaction-detail";
+import { loadTransaction } from "@/server/controllers/transaction.loaders";
+import { formatAmount, formatDate } from "@/shared/format";
 
 export const metadata: Metadata = { title: "Opération" };
 
@@ -39,16 +37,13 @@ export default function TransactionPage({ params, searchParams }: PageProps<"/tr
 }
 
 async function Transaction({ params }: { params: Promise<{ id: string }> }) {
-  const [{ id }, user] = await Promise.all([params, requireUser()]);
-  if (!can(user.role, "transactions.viewAll") && !can(user.role, "transactions.viewOwn")) notFound();
+  const { id } = await params;
   // La RLS ne renvoie que ce que l'utilisateur a le droit de voir.
-  const t = /^[0-9a-f-]{36}$/i.test(id) ? await getTransaction(id) : null;
-  if (!t) notFound();
+  const data = await loadTransaction(id);
+  if (!data) notFound();
+  const { transaction: t, canReverse, canApprove } = data;
 
   const summary = `${TYPE_LABELS[t.type]} du ${formatDate(t.transaction_date)}, ${formatAmount(t.amount, { currency: t.currency })}`;
-  const canReverse =
-    can(user.role, "treasury.record") && t.status === "approved" && !t.reverses_id && !t.reversed_by_id;
-  const canApprove = can(user.role, "expenses.approve") && t.status === "pending_approval";
 
   return (
     <div className="grid gap-8">

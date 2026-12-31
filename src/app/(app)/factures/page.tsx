@@ -2,17 +2,16 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
 import { FilePlus2, ReceiptText, Search } from "lucide-react";
-import { Flash } from "@/components/app/flash";
-import { EmptyState, PageHeader, TableSkeleton } from "@/components/app/page-header";
-import { DocList } from "@/components/invoicing/doc-list";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { requirePermission } from "@/lib/auth/dal";
-import { getInvoices } from "@/lib/data/invoicing";
-import { formatAmount, todayIso, type Currency } from "@/lib/format";
-import { DOC_LABEL, INVOICE_STATUSES, QUOTE_STATUSES, displayStatus, statusLabel, type DisplayStatus } from "@/lib/invoicing/labels";
-import type { InvoiceType } from "@/lib/supabase/database.types";
-import { cn } from "@/lib/utils";
+import { Flash } from "@/views/layout/flash";
+import { EmptyState, PageHeader, TableSkeleton } from "@/views/layout/page-header";
+import { DocList } from "@/views/invoicing/doc-list";
+import { Button } from "@/views/ui/button";
+import { Input } from "@/views/ui/input";
+import { loadInvoices } from "@/server/controllers/invoice.loaders";
+import { formatAmount, todayIso, type Currency } from "@/shared/format";
+import { DOC_LABEL, INVOICE_STATUSES, QUOTE_STATUSES, displayStatus, statusLabel, type DisplayStatus } from "@/shared/invoicing/labels";
+import type { InvoiceType } from "@/shared/types/database.types";
+import { cn } from "@/shared/utils";
 
 export const metadata: Metadata = { title: "Devis et factures" };
 
@@ -54,7 +53,6 @@ export default function InvoicesPage({ searchParams }: PageProps<"/factures">) {
 }
 
 async function Invoices({ searchParams }: { searchParams: Promise<SP> }) {
-  await requirePermission("invoices.manage");
   const sp = await searchParams;
   const type: InvoiceType = str(sp.type) === "quote" ? "quote" : "invoice";
   const statuses: DisplayStatus[] = type === "quote" ? QUOTE_STATUSES : INVOICE_STATUSES;
@@ -62,7 +60,7 @@ async function Invoices({ searchParams }: { searchParams: Promise<SP> }) {
   const q = str(sp.q)?.trim().slice(0, 100) ?? "";
   const today = todayIso();
 
-  const all = await getInvoices({ type, q: q || undefined });
+  const all = await loadInvoices(type, q || undefined);
   const docs = statut ? all.filter((d) => displayStatus(d, today) === statut) : all;
 
   const href = (params: Record<string, string | undefined>) => {

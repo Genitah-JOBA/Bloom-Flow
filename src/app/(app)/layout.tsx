@@ -1,9 +1,10 @@
 import { Suspense, type ReactNode } from "react";
-import { Logo } from "@/components/bloomflow/logo";
+import { Logo } from "@/views/brand/logo";
 import Link from "next/link";
-import { MainNavSkeleton, MobileNav, SidebarNav } from "@/components/app/main-nav";
-import { SetupNotice } from "@/components/auth/setup-notice";
-import { isSupabaseConfigured } from "@/lib/supabase/config";
+import { MainNavSkeleton, MobileNav, SidebarNav } from "@/views/layout/main-nav";
+import { SetupNotice } from "@/views/auth/setup-notice";
+import { loadNavigation } from "@/server/controllers/session.loaders";
+import { isSupabaseConfigured } from "@/shared/config";
 
 /**
  * Coquille de l'application connectée. Le cadre (logo, structure) est statique ;
@@ -27,7 +28,7 @@ export default function AppLayout({ children }: { children: ReactNode }) {
           <Logo size="md" />
         </Link>
         <Suspense fallback={<MainNavSkeleton />}>
-          <SidebarNav />
+          <Sidebar />
         </Suspense>
       </aside>
 
@@ -37,11 +38,20 @@ export default function AppLayout({ children }: { children: ReactNode }) {
           <Logo size="sm" />
         </Link>
         <Suspense fallback={<div aria-hidden className="size-11 animate-pulse rounded-md bg-card" />}>
-          <MobileNav />
+          <Mobile />
         </Suspense>
       </header>
 
       <main className="min-w-0 flex-1 px-4 py-8 sm:px-6 lg:px-10 lg:py-10">{children}</main>
     </div>
   );
+}
+
+// La navigation lit la session (via le controller) : rendue sous <Suspense>.
+async function Sidebar() {
+  return <SidebarNav data={await loadNavigation()} />;
+}
+
+async function Mobile() {
+  return <MobileNav data={await loadNavigation()} />;
 }

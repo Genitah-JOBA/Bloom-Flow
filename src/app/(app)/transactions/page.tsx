@@ -1,9 +1,9 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
-import { ArrowDownLeft, ArrowLeftRight, ChevronLeft, ChevronRight, Search } from "lucide-react";
-import { EmptyState, PageHeader, TableSkeleton } from "@/components/app/page-header";
-import { StatusBadge } from "@/components/bloomflow/status-badge";
+import { ArrowDownLeft, ArrowLeftRight, ChevronLeft, ChevronRight, FileDown, FileSpreadsheet, FileText, Search } from "lucide-react";
+import { EmptyState, PageHeader, TableSkeleton } from "@/views/layout/page-header";
+import { StatusBadge } from "@/views/brand/status-badge";
 import {
   AccountFlow,
   CategoryChip,
@@ -12,14 +12,14 @@ import {
   TransactionAmount,
   TransactionDate,
   TransactionTypeLabel,
-} from "@/components/bloomflow/transaction-parts";
-import { Field, SelectField } from "@/components/forms/fields";
-import { Button } from "@/components/ui/button";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { requireUser } from "@/lib/auth/dal";
-import { can } from "@/lib/auth/permissions";
-import { getAccountLabels, getCategories, getProfiles, getTransactions } from "@/lib/data/treasury";
-import { journalFiltersSchema, type JournalFilters } from "@/lib/validation/treasury";
+} from "@/views/brand/transaction-parts";
+import { Field, SelectField } from "@/views/forms/fields";
+import { Button } from "@/views/ui/button";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/views/ui/table";
+import { loadCurrentUser } from "@/server/controllers/session.loaders";
+import { loadJournal } from "@/server/controllers/transaction.loaders";
+import { can } from "@/shared/permissions";
+import type { JournalFilters } from "@/shared/validation/treasury";
 
 export const metadata: Metadata = { title: "Journal des opérations" };
 
@@ -39,7 +39,7 @@ export default function JournalPage({ searchParams }: PageProps<"/transactions">
 }
 
 async function Header() {
-  const user = await requireUser();
+  const user = await loadCurrentUser();
   const canRecord = can(user.role, "treasury.record");
   return (
     <PageHeader
@@ -74,26 +74,20 @@ async function Header() {
   );
 }
 
-function single(value: string | string[] | undefined) {
-  return Array.isArray(value) ? value[0] : value || undefined;
-}
-
 async function Journal({ searchParams }: { searchParams: SearchParams }) {
-  const user = await requireUser();
-  if (!can(user.role, "transactions.viewAll") && !can(user.role, "transactions.viewOwn")) {
+  const journal = await loadJournal(await searchParams);
+  if (!journal) {
     return <EmptyState title="Accès refusé">Votre rôle ne donne pas accès au journal.</EmptyState>;
   }
-  const raw = await searchParams;
-  const filters = journalFiltersSchema.parse(Object.fromEntries(Object.entries(raw).map(([k, v]) => [k, single(v)])));
-  const seesAll = can(user.role, "transactions.viewAll");
-
-  const [{ rows, total, page, pageCount }, accounts, categories, profiles] = await Promise.all([
-    getTransactions(filters),
-    getAccountLabels(),
-    getCategories({ includeArchived: true }),
-    seesAll ? getProfiles() : Promise.resolve([]),
-  ]);
+  const { user, filters, seesAll, rows, total, page, pageCount, accounts, categories, profiles } = journal;
   const hasFilters = Object.entries(filters).some(([k, v]) => k !== "page" && v);
+  // Les exports portent sur toute la sélection filtrée (pas seulement la page affichée).
+  const exportQuery = new URLSearchParams(
+    Object.entries(filters).filter((e): e is [string, string] => e[0] !== "page" && typeof e[1] === "string" && e[1] !== ""),
+  ).toString();
+  const exportHref = (format: string) => `/transactions/export?format=${format}${exportQuery ? `&${exportQuery}` : ""}`;
+  const canSheets = can(user.role, "transactions.exportSheets");
+  const canPdf = can(user.role, "transactions.exportPdf");
 
   return (
     <div className="grid gap-6">
@@ -162,10 +156,41 @@ async function Journal({ searchParams }: { searchParams: SearchParams }) {
         </div>
       </form>
 
-      <p className="type-body text-muted-foreground" aria-live="polite">
-        {total === 0 ? "Aucune opération" : total === 1 ? "1 opération" : `${total.toLocaleString("fr-FR")} opérations`}
-        {hasFilters && " correspondant aux filtres"}
-      </p>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <p className="type-body text-muted-foreground" aria-live="polite">
+          {total === 0 ? "Aucune opération" : total === 1 ? "1 opération" : `${total.toLocaleString("fr-FR")} opérations`}
+          {hasFilters && " correspondant aux filtres"}
+        </p>
+        {(canSheets || canPdf) && total > 0 && (
+          <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Exporter la sélection">
+            <span className="type-small text-muted-foreground">Exporter la sélection :</span>
+            {canSheets && (
+              <>
+                <Button asChild size="sm" variant="outline">
+                  <a href={exportHref("csv")} download>
+                    <FileText aria-hidden data-icon="inline-start" />
+                    CSV
+                  </a>
+                </Button>
+                <Button asChild size="sm" variant="outline">
+                  <a href={exportHref("xlsx")} download>
+                    <FileSpreadsheet aria-hidden data-icon="inline-start" />
+                    Excel
+                  </a>
+                </Button>
+              </>
+            )}
+            {canPdf && (
+              <Button asChild size="sm" variant="outline">
+                <a href={exportHref("pdf")} download>
+                  <FileDown aria-hidden data-icon="inline-start" />
+                  PDF
+                </a>
+              </Button>
+            )}
+          </div>
+        )}
+      </div>
 
       {rows.length ? (
         <div className="overflow-x-auto rounded-lg border">

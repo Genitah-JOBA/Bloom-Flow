@@ -2,14 +2,13 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
 import { Plus } from "lucide-react";
-import { Flash } from "@/components/app/flash";
-import { EmptyState, PageHeader, TableSkeleton } from "@/components/app/page-header";
-import { StatusBadge } from "@/components/bloomflow/status-badge";
-import { CategoryChip, TransactionAmount, TransactionDate, isMissingReceipt, MissingReceiptBadge } from "@/components/bloomflow/transaction-parts";
-import { Button } from "@/components/ui/button";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { requirePermission } from "@/lib/auth/dal";
-import { getTransactions } from "@/lib/data/treasury";
+import { Flash } from "@/views/layout/flash";
+import { EmptyState, PageHeader, TableSkeleton } from "@/views/layout/page-header";
+import { StatusBadge } from "@/views/brand/status-badge";
+import { CategoryChip, TransactionAmount, TransactionDate, isMissingReceipt, MissingReceiptBadge } from "@/views/brand/transaction-parts";
+import { Button } from "@/views/ui/button";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/views/ui/table";
+import { loadMyExpenses } from "@/server/controllers/expense.loaders";
 
 export const metadata: Metadata = { title: "Mes demandes" };
 
@@ -40,8 +39,7 @@ export default function ExpensesPage({ searchParams }: PageProps<"/depenses">) {
 }
 
 async function MyExpenses() {
-  const user = await requirePermission("expenses.submit");
-  const { rows } = await getTransactions({ type: "expense", createdBy: user.id });
+  const rows = await loadMyExpenses();
 
   if (!rows.length) {
     return (

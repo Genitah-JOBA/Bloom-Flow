@@ -1,19 +1,19 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
-import { EmptyState, PageHeader, TableSkeleton } from "@/components/app/page-header";
+import { EmptyState, PageHeader, TableSkeleton } from "@/views/layout/page-header";
 import {
   ArchiveButton,
   CreateAccountForm,
   CreateCategoryForm,
   EditAccountDialog,
   EditCategoryDialog,
-} from "@/components/treasury/settings-forms";
-import { Badge } from "@/components/ui/badge";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { requirePermission } from "@/lib/auth/dal";
-import { getAccounts, getCategories, type Category } from "@/lib/data/treasury";
-import { formatAmount } from "@/lib/format";
-import { ACCOUNT_TYPE_LABELS } from "@/lib/validation/treasury";
+} from "@/views/treasury/settings-forms";
+import { Badge } from "@/views/ui/badge";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/views/ui/table";
+import { loadAccountSettings, loadCategorySettings } from "@/server/controllers/settings.loaders";
+import { type Category } from "@/shared/types/domain";
+import { formatAmount } from "@/shared/format";
+import { ACCOUNT_TYPE_LABELS } from "@/shared/validation/treasury";
 
 export const metadata: Metadata = { title: "Comptes et catégories" };
 
@@ -36,8 +36,7 @@ export default function SettingsPage() {
 }
 
 async function AccountsSection() {
-  await requirePermission("settings.manage");
-  const accounts = await getAccounts({ includeArchived: true });
+  const accounts = await loadAccountSettings();
 
   return (
     <section aria-labelledby="comptes" className="grid gap-5">
@@ -96,8 +95,7 @@ async function AccountsSection() {
 }
 
 async function CategoriesSection() {
-  await requirePermission("settings.manage");
-  const categories = await getCategories({ includeArchived: true });
+  const categories = await loadCategorySettings();
   const income = categories.filter((c) => c.type === "income");
   const expense = categories.filter((c) => c.type === "expense");
 

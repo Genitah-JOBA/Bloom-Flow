@@ -46,11 +46,11 @@ La charte ne définit pas ces nuances. Elles sont dérivées de la palette, et l
 | Pacifico | « Flow » et **un seul** mot-clé par écran. Jamais en texte courant. | `font-script`, `type-script` |
 | Inter | Interface, tableaux et chiffres | `font-sans` (par défaut), `type-body`, `type-label`, `type-amount-xl`, `type-amount` |
 
-Les montants s'écrivent en Inter gras avec des chiffres tabulaires (`type-amount-xl`, `type-amount`). Pour les formater, utilisez `formatAmount` dans `src/lib/format.ts` : il produit par exemple « 12 480,00 Ar », avec le vrai signe moins « − ».
+Les montants s'écrivent en Inter gras avec des chiffres tabulaires (`type-amount-xl`, `type-amount`). Pour les formater, utilisez `formatAmount` dans `src/shared/format.ts` : il produit par exemple « 12 480,00 Ar », avec le vrai signe moins « − ».
 
 ## Logo
 
-- Composant React : `<Logo />` dans `src/components/bloomflow/logo.tsx` (« Bl◯◯m » en Libre Baskerville + « Flow » en Pacifico).
+- Composant React : `<Logo />` dans `src/views/brand/logo.tsx` (« Bl◯◯m » en Libre Baskerville + « Flow » en Pacifico).
 - Icône : `<LogoIcon />`, `src/app/icon.svg` (favicon) et `public/brand/bloomflow-icone.svg`.
 - **Marque « OO »** : deux octogones entrelacés (le 2nd passe dessus en haut, le 1er en bas) et trois petits pixels en haut à droite. La géométrie est générée par `node scripts/brand-mark.mjs`, qui réécrit les SVG ci-dessous et l'icône de l'application.
 - Anneaux seuls : `public/brand/bloomflow-anneaux-fond-clair.svg` et `public/brand/bloomflow-anneaux-fond-sombre.svg`.
