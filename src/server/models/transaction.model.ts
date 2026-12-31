@@ -56,6 +56,15 @@ function toView(row: TransactionRow, maps: Awaited<ReturnType<typeof lookups>>, 
     approved_by: row.approved_by ? { id: row.approved_by, name: maps.profile.get(row.approved_by) ?? "Collaborateur" } : null,
     approved_at: row.approved_at,
     created_at: row.created_at,
+    // Avant la migration 000900, la colonne n'existe pas : on déduit le flux du type.
+    flow: row.flow ?? (row.type === "income" ? "external" : "internal"),
+    payment: {
+      name: row.payer_name ?? null,
+      phone: row.payer_phone ?? null,
+      bank: row.payer_bank ?? null,
+      account: row.payer_account ?? null,
+      sentOn: row.sent_on ?? null,
+    },
   };
 }
 
@@ -80,6 +89,7 @@ function journalQuery(supabase: Awaited<ReturnType<typeof createClient>>, filter
   if (filters.compte) query = query.or(`account_id.eq.${filters.compte},target_account_id.eq.${filters.compte}`);
   if (filters.categorie) query = query.eq("category_id", filters.categorie);
   if (filters.type) query = query.eq("type", filters.type);
+  if (filters.flux) query = query.eq("flow", filters.flux === "interne" ? "internal" : "external");
   if (filters.statut) query = query.eq("status", filters.statut);
   const createdBy = filters.createdBy ?? filters.par;
   if (createdBy) query = query.eq("created_by", createdBy);

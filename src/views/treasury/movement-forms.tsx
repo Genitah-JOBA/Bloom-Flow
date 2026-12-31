@@ -1,12 +1,18 @@
 "use client";
 
 import { useActionState, useState } from "react";
-import { ArrowDownLeft, ArrowLeftRight } from "lucide-react";
+import { ArrowDownLeft, ArrowLeftRight, Building, Handshake } from "lucide-react";
 import { AmountField, Field, FormMessage, SelectField, SubmitButton, TextareaField, type Option, RequiredNote } from "@/views/forms/fields";
 import { recordIncome, recordTransfer } from "@/server/controllers/movement.actions";
 import type { CurrencyCode } from "@/shared/types/database.types";
 import type { FormState } from "@/shared/validation/auth";
 import type { AccountOption } from "./expense-form";
+import { PaymentDetailsFields } from "./payment-fields";
+
+const FLOW_CHOICES = [
+  { value: "external", label: "Externe", hint: "Paiement d’un client", icon: Handshake },
+  { value: "internal", label: "Interne", hint: "Apport, remboursement, mouvement de l’entreprise", icon: Building },
+] as const;
 
 const SYMBOL: Record<CurrencyCode, string> = { MGA: "Ar", EUR: "€", USD: "$" };
 
@@ -15,11 +21,47 @@ export function IncomeForm({ accounts, categories, today }: { accounts: AccountO
   const [state, action] = useActionState<FormState, FormData>(recordIncome, {});
   const v = state.values ?? {};
   const [accountId, setAccountId] = useState(v.account_id ?? "");
-  const currency = accounts.find((a) => a.value === accountId)?.currency ?? "MGA";
+  const selected = accounts.find((a) => a.value === accountId);
+  const currency = selected?.currency ?? "MGA";
+  const [flow, setFlow] = useState(v.flow ?? "external");
+  const [receivedOn, setReceivedOn] = useState(v.transaction_date ?? today);
   return (
     <form action={action} className="grid max-w-3xl gap-6" noValidate>
       <FormMessage message={state.message} ok={state.ok} />
       <RequiredNote />
+
+      <fieldset className="grid gap-3">
+        <legend className="type-label mb-2">
+          Origine de l&apos;entrée
+          <span aria-hidden className="ml-0.5 text-negative">
+            *
+          </span>
+        </legend>
+        <div className="grid gap-3 sm:grid-cols-2">
+          {FLOW_CHOICES.map((c) => (
+            <label
+              key={c.value}
+              className="flex min-h-16 cursor-pointer items-center gap-3 rounded-lg border bg-card px-4 py-3 transition-colors hover:border-brand has-checked:border-brand has-checked:bg-background has-checked:ring-1 has-checked:ring-brand has-focus-visible:ring-3 has-focus-visible:ring-ring/50"
+            >
+              <input
+                type="radio"
+                name="flow"
+                value={c.value}
+                checked={flow === c.value}
+                onChange={() => setFlow(c.value)}
+                className="sr-only"
+              />
+              <c.icon aria-hidden className="size-5 shrink-0 text-brand" />
+              <span className="grid">
+                <span className="font-medium text-foreground">{c.label}</span>
+                <span className="type-small text-muted-foreground">{c.hint}</span>
+              </span>
+            </label>
+          ))}
+        </div>
+        {state.fieldErrors?.flow && <p className="type-small text-negative">{state.fieldErrors.flow[0]}</p>}
+      </fieldset>
+
       <div className="grid gap-5 sm:grid-cols-2">
         <AmountField
           name="amount"
@@ -36,6 +78,7 @@ export function IncomeForm({ accounts, categories, today }: { accounts: AccountO
           type="date"
           max={today}
           defaultValue={v.transaction_date ?? today}
+          onChange={(e) => setReceivedOn(e.target.value)}
           errors={state.fieldErrors?.transaction_date}
         />
         <SelectField
@@ -58,6 +101,7 @@ export function IncomeForm({ accounts, categories, today }: { accounts: AccountO
           errors={state.fieldErrors?.category_id}
         />
       </div>
+      <PaymentDetailsFields accountType={selected?.kind} values={v} errors={state.fieldErrors} receivedOn={receivedOn} />
       <TextareaField
         name="notes"
         label="Libellé (facultatif)"

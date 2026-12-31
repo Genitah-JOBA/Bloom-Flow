@@ -30,6 +30,7 @@ export async function loadTransactionExport(format: ExportFormat, raw: URLSearch
   if (filters.compte) criteria.push(`Compte : ${accounts.find((a) => a.id === filters.compte)?.name ?? "—"}`);
   if (filters.categorie) criteria.push(`Catégorie : ${categories.find((c) => c.id === filters.categorie)?.name ?? "—"}`);
   if (filters.type) criteria.push(`Type : ${{ income: "Entrées", expense: "Dépenses", transfer: "Virements" }[filters.type]}`);
+  if (filters.flux) criteria.push(`Flux : ${filters.flux === "interne" ? "Interne" : "Externe (clients)"}`);
   if (filters.statut) {
     criteria.push(
       `Statut : ${{ draft: "Brouillons", pending_approval: "En attente", approved: "Validées", rejected: "Rejetées" }[filters.statut]}`,

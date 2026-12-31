@@ -3,6 +3,7 @@
  * Aucun code ici : uniquement des formes de données.
  */
 import type {
+  TransactionFlow,
   AccountType,
   CurrencyCode,
   InvoiceStatus,
@@ -53,6 +54,9 @@ export type TransactionView = {
   approved_by: { id: string; name: string } | null;
   approved_at: string | null;
   created_at: string;
+  flow: TransactionFlow;
+  /** Détails d'un paiement reçu (entrée sur un compte bancaire ou Mobile Money). */
+  payment: { name: string | null; phone: string | null; bank: string | null; account: string | null; sentOn: string | null };
 };
 
 export type Paginated<T> = { rows: T[]; total: number; page: number; pageCount: number };

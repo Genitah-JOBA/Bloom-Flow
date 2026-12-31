@@ -17,6 +17,7 @@ export const EXPORT_STATUS: Record<TransactionView["status"], string> = {
 export type ExportRow = {
   date: string;
   type: string;
+  flow: string;
   status: string;
   label: string;
   category: string;
@@ -30,6 +31,10 @@ export type ExportRow = {
   approvedBy: string;
   approvedAt: string;
   receipt: string;
+  payerBank: string;
+  payerName: string;
+  payerContact: string;
+  sentOn: string;
   reference: string;
 };
 
@@ -38,6 +43,7 @@ export function toExportRow(t: TransactionView): ExportRow {
   return {
     date: t.transaction_date,
     type: t.reverses_id ? `Contre-passation (${EXPORT_TYPE[t.type].toLowerCase()})` : EXPORT_TYPE[t.type],
+    flow: t.flow === "external" ? "Externe" : "Interne",
     status: EXPORT_STATUS[t.status],
     label: (t.notes ?? "").replace(/\s+/g, " ").trim(),
     category: t.category?.name ?? "",
@@ -51,6 +57,10 @@ export function toExportRow(t: TransactionView): ExportRow {
     approvedBy: t.approved_by?.name ?? "",
     approvedAt: t.approved_at ? t.approved_at.slice(0, 10) : "",
     receipt: t.type === "expense" ? (t.receipt_path ? "Oui" : "Non") : "",
+    payerBank: t.payment.bank ?? "",
+    payerName: t.payment.name ?? "",
+    payerContact: t.payment.phone ?? t.payment.account ?? "",
+    sentOn: t.payment.sentOn ?? "",
     reference: t.id,
   };
 }
@@ -58,6 +68,7 @@ export function toExportRow(t: TransactionView): ExportRow {
 export const EXPORT_COLUMNS: { key: keyof ExportRow; label: string; width: number; money?: boolean }[] = [
   { key: "date", label: "Date", width: 12 },
   { key: "type", label: "Type", width: 18 },
+  { key: "flow", label: "Flux", width: 10 },
   { key: "status", label: "Statut", width: 12 },
   { key: "label", label: "Libellé", width: 40 },
   { key: "category", label: "Catégorie", width: 22 },
@@ -71,6 +82,10 @@ export const EXPORT_COLUMNS: { key: keyof ExportRow; label: string; width: numbe
   { key: "approvedBy", label: "Validé par", width: 20 },
   { key: "approvedAt", label: "Date de validation", width: 14 },
   { key: "receipt", label: "Justificatif", width: 11 },
+  { key: "payerBank", label: "Banque de l'émetteur", width: 20 },
+  { key: "payerName", label: "Émetteur", width: 22 },
+  { key: "payerContact", label: "N° de l'émetteur (tél. ou compte)", width: 22 },
+  { key: "sentOn", label: "Date de l'envoi", width: 14 },
   { key: "reference", label: "Référence", width: 38 },
 ];
 

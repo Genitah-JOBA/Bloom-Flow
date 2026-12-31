@@ -18,7 +18,7 @@ function cell(value: string | number | null, isDate: boolean): string {
 export function transactionsCsv(rows: ExportRow[]): string {
   const header = EXPORT_COLUMNS.map((c) => c.label).join(";");
   const lines = rows.map((r) =>
-    EXPORT_COLUMNS.map((c) => cell(r[c.key], c.key === "date" || c.key === "approvedAt")).join(";"),
+    EXPORT_COLUMNS.map((c) => cell(r[c.key], c.key === "date" || c.key === "approvedAt" || c.key === "sentOn")).join(";"),
   );
   return `\uFEFF${[header, ...lines].join("\r\n")}\r\n`;
 }

@@ -6,7 +6,9 @@ import * as invoices from "@/server/models/invoice.model";
 import { requirePermission } from "@/server/services/session.service";
 import type { FormState } from "@/shared/validation/auth";
 import { docIdSchema, draftSchema, paymentSchema, type LineErrors } from "@/shared/validation/invoicing";
-import { failed, formInput, invalid, refreshApp } from "./form";
+import { paymentDetailsErrors } from "@/shared/validation/treasury";
+import { findAccountLabel } from "@/server/models/account.model";
+import { failed, formInput, invalid, refreshApp, formValues } from "./form";
 
 /** Controller « devis et factures » (Directeur financier). */
 
@@ -106,12 +108,22 @@ export async function recordPaymentAction(_prev: FormState, formData: FormData):
   await requirePermission("invoices.manage");
   const parsed = paymentSchema.safeParse(formInput(formData));
   if (!parsed.success) return invalid(parsed.error, formData);
+  const account = await findAccountLabel(parsed.data.account_id);
+  const missing = paymentDetailsErrors(account?.type, parsed.data, parsed.data.payment_date);
+  if (missing) return { fieldErrors: missing, values: formValues(formData) };
 
   const result = await invoices.recordPayment({
     invoiceId: parsed.data.id,
     accountId: parsed.data.account_id,
     paymentDate: parsed.data.payment_date,
     categoryId: parsed.data.category_id,
+    payer: {
+      name: parsed.data.payer_name ?? null,
+      phone: parsed.data.payer_phone ?? null,
+      bank: parsed.data.payer_bank ?? null,
+      account: parsed.data.payer_account ?? null,
+      sentOn: parsed.data.sent_on ?? null,
+    },
   });
   if (!result.ok) return failed(result.message, formData);
   refreshApp();

@@ -5,10 +5,10 @@ import { Save, Send } from "lucide-react";
 import { AmountField, Field, FormMessage, SelectField, SubmitButton, TextareaField, type Option, RequiredNote } from "@/views/forms/fields";
 import { ReceiptUpload } from "@/views/forms/receipt-upload";
 import { saveExpense } from "@/server/controllers/expense.actions";
-import type { CurrencyCode } from "@/shared/types/database.types";
+import type { AccountType, CurrencyCode } from "@/shared/types/database.types";
 import type { FormState } from "@/shared/validation/auth";
 
-export type AccountOption = Option & { currency: CurrencyCode };
+export type AccountOption = Option & { currency: CurrencyCode; kind: AccountType };
 
 const SYMBOL: Record<CurrencyCode, string> = { MGA: "Ar", EUR: "€", USD: "$" };
 

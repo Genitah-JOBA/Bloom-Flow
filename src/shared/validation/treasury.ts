@@ -98,12 +98,65 @@ export const attachReceiptSchema = z.object({
   receipt_path: z.string().min(1, { error: "Joignez la photo du reçu ou la facture PDF." }),
 });
 
+/** Flux d'une opération : interne à l'entreprise, ou externe (avec un client). */
+export const FLOWS = ["internal", "external"] as const;
+export const FLOW_LABELS: Record<(typeof FLOWS)[number], string> = { internal: "Interne", external: "Externe" };
+
+/**
+ * Détails d'un paiement reçu. Exigés selon le compte crédité (voir paymentDetailsErrors) :
+ * Mobile Money : nom et numéro de l'émetteur, date de l'envoi ;
+ * Banque : nom de la banque, nom de l'émetteur, date de l'envoi (numéro de compte facultatif).
+ */
+export const paymentDetailsShape = {
+  payer_name: optionalText(120),
+  payer_phone: z
+    .string()
+    .trim()
+    .max(40, { error: "40 caractères au maximum." })
+    .refine((s) => !s || /^\+?[\d\s.()-]{6,}$/.test(s), { error: "Numéro invalide." })
+    .transform((s) => (s.length ? s : null))
+    .nullable()
+    .optional(),
+  payer_bank: optionalText(120),
+  payer_account: optionalText(60),
+  sent_on: z
+    .string()
+    .optional()
+    .transform((s) => (s ? s : null))
+    .pipe(z.iso.date({ error: "Saisissez une date valide." }).nullable()),
+};
+
+type PaymentDetails = { payer_name?: string | null; payer_phone?: string | null; payer_bank?: string | null; sent_on?: string | null };
+
+/** Champs manquants selon le type du compte crédité ; null si tout est en ordre. */
+export function paymentDetailsErrors(
+  accountType: (typeof ACCOUNT_TYPES)[number] | undefined,
+  d: PaymentDetails,
+  receivedOn: string,
+): Record<string, string[]> | null {
+  const errors: Record<string, string[]> = {};
+  if (accountType === "mobile_money") {
+    if (!d.payer_name) errors.payer_name = ["Indiquez le nom de l'émetteur."];
+    if (!d.payer_phone) errors.payer_phone = ["Indiquez le numéro de l'émetteur."];
+  } else if (accountType === "bank") {
+    if (!d.payer_bank) errors.payer_bank = ["Indiquez le nom de la banque."];
+    if (!d.payer_name) errors.payer_name = ["Indiquez le nom de l'émetteur."];
+  } else {
+    return null;
+  }
+  if (!d.sent_on) errors.sent_on = ["Indiquez la date de l'envoi."];
+  else if (d.sent_on > receivedOn) errors.sent_on = ["L'envoi ne peut pas être postérieur à l'encaissement."];
+  return Object.keys(errors).length ? errors : null;
+}
+
 export const incomeSchema = z.object({
   account_id: id("le compte crédité"),
   category_id: id("une catégorie"),
   amount: amount(),
   transaction_date: date,
   notes: optionalText(1000),
+  flow: z.enum(FLOWS, { error: "Choisissez l'origine de l'entrée." }),
+  ...paymentDetailsShape,
 });
 
 export const transferSchema = z
@@ -152,6 +205,7 @@ export const journalFiltersSchema = z.object({
   compte: z.uuid().optional().catch(undefined),
   categorie: z.uuid().optional().catch(undefined),
   type: z.enum(["income", "expense", "transfer"]).optional().catch(undefined),
+  flux: z.enum(["interne", "externe"]).optional().catch(undefined),
   statut: z.enum(["draft", "pending_approval", "approved", "rejected"]).optional().catch(undefined),
   par: z.uuid().optional().catch(undefined),
   q: z.string().trim().max(100).optional().catch(undefined),

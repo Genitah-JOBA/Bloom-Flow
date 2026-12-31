@@ -25,7 +25,7 @@ export async function transactionsXlsx(
     EXPORT_COLUMNS.map((c) => {
       const v = r[c.key];
       if (c.money) return v === null ? null : { value: Number(v), type: Number, format: "#,##0.00" };
-      if ((c.key === "date" || c.key === "approvedAt") && v) {
+      if ((c.key === "date" || c.key === "approvedAt" || c.key === "sentOn") && v) {
         return { value: new Date(`${v}T00:00:00Z`), type: Date, format: "dd/mm/yyyy" };
       }
       return { value: String(v ?? "") };

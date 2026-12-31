@@ -12,7 +12,7 @@ import {
   TransactionTypeLabel,
 } from "@/views/brand/transaction-parts";
 import type { TransactionView } from "@/shared/types/domain";
-import { formatDateTime } from "@/shared/format";
+import { formatDate, formatDateTime } from "@/shared/format";
 
 function Row({ label, children }: { label: string; children: ReactNode }) {
   return (
@@ -20,6 +20,15 @@ function Row({ label, children }: { label: string; children: ReactNode }) {
       <dt className="type-label text-muted-foreground">{label}</dt>
       <dd className="text-foreground">{children}</dd>
     </div>
+  );
+}
+
+function PaymentFact({ label, value }: { label: string; value: string }) {
+  return (
+    <>
+      <dt className="text-muted-foreground">{label}</dt>
+      <dd className="tabular-nums">{value}</dd>
+    </>
   );
 }
 
@@ -54,12 +63,26 @@ export function TransactionDetail({ transaction: t }: { transaction: Transaction
         <Row label="Date">
           <TransactionDate value={t.transaction_date} />
         </Row>
+        <Row label="Flux">
+          {t.flow === "external" ? "Externe — entre l’entreprise et un client" : "Interne — au sein de l’entreprise"}
+        </Row>
         <Row label={t.type === "transfer" ? "Comptes" : "Compte"}>
           <AccountFlow transaction={t} />
         </Row>
         {t.type !== "transfer" && (
           <Row label="Catégorie">
             <CategoryChip category={t.category} />
+          </Row>
+        )}
+        {t.payment.sentOn && (
+          <Row label={t.payment.bank ? "Paiement par banque" : "Paiement Mobile Money"}>
+            <dl className="grid gap-x-4 gap-y-1 sm:grid-cols-[auto_1fr]">
+              {t.payment.bank && <PaymentFact label="Banque" value={t.payment.bank} />}
+              {t.payment.name && <PaymentFact label="Émetteur" value={t.payment.name} />}
+              {t.payment.phone && <PaymentFact label="Numéro" value={t.payment.phone} />}
+              {t.payment.account && <PaymentFact label="N° de compte" value={t.payment.account} />}
+              <PaymentFact label="Envoyé le" value={formatDate(t.payment.sentOn)} />
+            </dl>
           </Row>
         )}
         <Row label={t.type === "expense" ? "Motif" : "Notes"}>

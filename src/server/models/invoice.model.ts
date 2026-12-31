@@ -101,13 +101,26 @@ export async function convertQuote(quoteId: string): Promise<Result<string>> {
 }
 
 /** Entrée validée du montant TTC + facture payée, en une seule transaction. */
-export async function recordPayment(p: { invoiceId: string; accountId: string; paymentDate: string; categoryId: string }): Promise<Result> {
+export type PayerDetails = { name: string | null; phone: string | null; bank: string | null; account: string | null; sentOn: string | null };
+
+export async function recordPayment(p: {
+  invoiceId: string;
+  accountId: string;
+  paymentDate: string;
+  categoryId: string;
+  payer: PayerDetails;
+}): Promise<Result> {
   const supabase = await createClient();
   const { error } = await supabase.rpc("record_invoice_payment", {
     p_invoice_id: p.invoiceId,
     p_account_id: p.accountId,
     p_payment_date: p.paymentDate,
     p_category_id: p.categoryId,
+    p_payer_name: p.payer.name,
+    p_payer_phone: p.payer.phone,
+    p_payer_bank: p.payer.bank,
+    p_payer_account: p.payer.account,
+    p_sent_on: p.payer.sentOn,
   });
   return error ? failure(error) : success(null);
 }

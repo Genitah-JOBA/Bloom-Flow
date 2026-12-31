@@ -17,6 +17,7 @@ import { EmptyState, PageHeader, TableSkeleton } from "@/views/layout/page-heade
 import { Field, SelectField } from "@/views/forms/fields";
 import { TransactionList } from "@/views/treasury/transaction-list";
 import { Button } from "@/views/ui/button";
+import { cn } from "@/shared/utils";
 import { loadCurrentUser } from "@/server/controllers/session.loaders";
 import { loadJournal } from "@/server/controllers/transaction.loaders";
 import { can } from "@/shared/permissions";
@@ -81,9 +82,10 @@ async function Journal({ searchParams }: { searchParams: SearchParams }) {
     return <EmptyState title="Accès refusé">Votre rôle ne donne pas accès au journal.</EmptyState>;
   }
   const { user, filters, seesAll, rows, total, page, pageCount, accounts, categories, profiles } = journal;
-  const hasFilters = Object.entries(filters).some(([k, v]) => k !== "page" && v);
+  // L'onglet (flux) n'est pas un filtre : « Effacer » le conserve.
+  const hasFilters = Object.entries(filters).some(([k, v]) => k !== "page" && k !== "flux" && v);
   // Filtres repliés sous « Plus de filtres » : ouverts d'office s'ils sont utilisés.
-  const advanced = Object.entries(filters).filter(([k, v]) => k !== "page" && k !== "q" && v).length;
+  const advanced = Object.entries(filters).filter(([k, v]) => k !== "page" && k !== "q" && k !== "flux" && v).length;
   // Les exports portent sur toute la sélection filtrée (pas seulement la page affichée).
   const exportQuery = new URLSearchParams(
     Object.entries(filters).filter((e): e is [string, string] => e[0] !== "page" && typeof e[1] === "string" && e[1] !== ""),
@@ -92,9 +94,43 @@ async function Journal({ searchParams }: { searchParams: SearchParams }) {
   const canSheets = can(user.role, "transactions.exportSheets");
   const canPdf = can(user.role, "transactions.exportPdf");
 
+  const tabHref = (flux?: "interne" | "externe") => {
+    const p = new URLSearchParams();
+    for (const [k, val] of Object.entries(filters)) if (val && k !== "page" && k !== "flux") p.set(k, String(val));
+    if (flux) p.set("flux", flux);
+    const qs = p.toString();
+    return qs ? `/transactions?${qs}` : "/transactions";
+  };
+  const TABS = [
+    { flux: undefined, label: "Tout", hint: "Toutes les opérations" },
+    { flux: "interne" as const, label: "Interne", hint: "Au sein de l’entreprise : dépenses, virements, apports" },
+    { flux: "externe" as const, label: "Externe", hint: "Avec les clients : encaissements et paiements de factures" },
+  ];
+  const currentTab = TABS.find((t) => t.flux === filters.flux) ?? TABS[0]!;
+
   return (
     <div className="grid gap-6">
+      <nav aria-label="Flux" className="grid gap-2">
+        <div className="grid w-full grid-cols-3 gap-1 rounded-lg border bg-card p-1 sm:flex sm:w-fit">
+          {TABS.map((tab) => (
+            <Link
+              key={tab.label}
+              href={tabHref(tab.flux)}
+              aria-current={tab === currentTab ? "page" : undefined}
+              className={cn(
+                "inline-flex min-h-10 items-center justify-center rounded-md px-4 text-sm font-medium transition-colors",
+                tab === currentTab ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:bg-background hover:text-foreground",
+              )}
+            >
+              {tab.label}
+            </Link>
+          ))}
+        </div>
+        <p className="type-small text-muted-foreground">{currentTab.hint}</p>
+      </nav>
+
       <form method="get" className="grid gap-4 rounded-lg border bg-card p-4 sm:p-5" role="search" aria-label="Filtrer le journal">
+        {filters.flux && <input type="hidden" name="flux" value={filters.flux} />}
         <div className="flex flex-col gap-3 sm:flex-row sm:items-end">
           <Field
             name="q"
@@ -111,7 +147,7 @@ async function Journal({ searchParams }: { searchParams: SearchParams }) {
             </Button>
             {hasFilters && (
               <Button asChild size="lg" variant="ghost">
-                <Link href="/transactions">Effacer</Link>
+                <Link href={filters.flux ? `/transactions?flux=${filters.flux}` : "/transactions"}>Effacer</Link>
               </Button>
             )}
           </div>

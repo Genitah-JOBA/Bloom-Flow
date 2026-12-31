@@ -12,6 +12,7 @@ export function accountOptions(accounts: (Account | AccountLabel)[]): AccountOpt
       label: a.currency === "MGA" ? a.name : `${a.name} (${a.currency})`,
       group: ACCOUNT_TYPE_LABELS[a.type],
       currency: a.currency,
+      kind: a.type,
     }));
 }
 

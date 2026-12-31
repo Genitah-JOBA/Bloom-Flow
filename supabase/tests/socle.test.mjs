@@ -203,9 +203,23 @@ await ko("personne ne crée de notification via l'API", "admin", `insert into pu
 await ko("personne ne supprime de notification via l'API", "admin", `delete from public.notifications`, /permission/);
 
 console.log("\nEntrées, virements, contre-passation");
-await ok("l'admin enregistre une entrée (approuvée d'office)", "admin", `
-  insert into public.transactions (account_id, category_id, type, amount) values ('${banque}', '${ventes}', 'income', 750000) returning status`,
-  (r) => r[0].status === "approved");
+await ko("entrée par banque sans détails du paiement refusée", "admin", `
+  insert into public.transactions (account_id, category_id, type, amount) values ('${banque}', '${ventes}', 'income', 750000)`, /banque/);
+await ko("la date de l'envoi ne suit pas l'encaissement", "admin", `
+  insert into public.transactions (account_id, category_id, type, amount, transaction_date, payer_bank, payer_name, sent_on)
+  values ('${banque}', '${ventes}', 'income', 750000, public.today_mg() - 1, 'BOA', 'Client SARL', public.today_mg())`, /postérieure/);
+await ok("l'admin enregistre une entrée (approuvée d'office), banque avec détails", "admin", `
+  insert into public.transactions (account_id, category_id, type, amount, payer_bank, payer_name, payer_phone, sent_on)
+  values ('${banque}', '${ventes}', 'income', 750000, ' BOA ', 'Client SARL', '034 00 000 00', public.today_mg() - 2)
+  returning status, flow, payer_bank, payer_phone, payer_account`,
+  (r) => r[0].status === "approved" && r[0].flow === "external" && r[0].payer_bank === "BOA" && r[0].payer_phone === null && r[0].payer_account === null);
+await ko("entrée Mobile Money sans numéro de l'émetteur refusée", "admin", `
+  insert into public.transactions (account_id, category_id, type, amount, payer_name, sent_on)
+  values ('${mvola}', '${ventes}', 'income', 1000, 'Rabe', public.today_mg())`, /Mobile Money/);
+await ko("flux inconnu refusé", "admin", `
+  insert into public.transactions (account_id, category_id, type, amount, flow) values ('${caisse}', '${ventes}', 'income', 1, 'autre')`, /flow_check/);
+await ok("dépenses et virements toujours internes", "postgres",
+  `select count(*)::int n from public.transactions where type <> 'income' and flow <> 'internal'`, (r) => r[0].n === 0);
 await ok("l'admin fait un virement Banque → Caisse", "admin", `
   insert into public.transactions (account_id, target_account_id, type, amount) values ('${banque}', '${caisse}', 'transfer', 200000) returning id`);
 console.log("    Banque =", await bal("Banque BOA"), "(attendu 5550000), Caisse =", await bal("Caisse"), "(attendu 1080000)");
@@ -499,5 +513,15 @@ await ko("l'Investisseur ne dépose pas", "inv", `insert into storage.objects (b
 await ok("le CTO ne voit pas les pièces du DG", "cto", `select * from storage.objects where bucket_id = 'receipts'`, (r) => r.length === 0);
 await ok("l'admin voit toutes les pièces", "admin", `select * from storage.objects where bucket_id = 'receipts'`, (r) => r.length === 1);
 
+console.log("\nFlux (fin de parcours)");
+await ok("entrée en caisse : aucun détail exigé, entrée interne possible", "admin", `
+  insert into public.transactions (account_id, category_id, type, amount, flow, payer_name)
+  values ('${caisse}', '${ventes}', 'income', 1, 'internal', 'ignoré') returning flow, payer_name`,
+  (r) => r[0].flow === "internal" && r[0].payer_name === null);
+await ok("paiement de facture : flux externe", "postgres",
+  `select flow from public.transactions where notes like 'Encaissement %' and reverses_id is null`, (r) => r.length > 0 && r.every((x) => x.flow === "external"));
+await ok("contre-passation d'une entrée : même flux que l'original", "postgres",
+  `select r.flow = o.flow as same from public.transactions r join public.transactions o on o.id = r.reverses_id`, (r) => r.length > 0 && r.every((x) => x.same));
+await ko("le flux d'une écriture ne change pas", "postgres", `update public.transactions set flow = 'internal' where type = 'income' and status = 'approved'`, /approuvée/);
 console.log(`\n${pass} réussis, ${fail} échoués`);
 process.exit(fail ? 1 : 0);

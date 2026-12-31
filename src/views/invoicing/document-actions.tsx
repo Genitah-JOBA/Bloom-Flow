@@ -5,6 +5,8 @@ import { useActionState, useState, type ReactNode } from "react";
 import { Ban, Banknote, FileOutput, Pencil, Send, ThumbsDown, ThumbsUp, Trash2 } from "lucide-react";
 import { Field, FormMessage, SelectField, SubmitButton, type Option, RequiredNote } from "@/views/forms/fields";
 import { Button } from "@/views/ui/button";
+import type { AccountOption } from "@/views/treasury/expense-form";
+import { PaymentDetailsFields } from "@/views/treasury/payment-fields";
 import {
   Dialog,
   DialogClose,
@@ -88,7 +90,7 @@ function PaymentDialog({
   id: string;
   number: string;
   amountLabel: string;
-  accounts: Option[];
+  accounts: AccountOption[];
   categories: Option[];
   defaultCategory?: string;
   today: string;
@@ -97,6 +99,9 @@ function PaymentDialog({
   const [state, action] = useActionState<FormState, FormData>(recordPaymentAction, {});
   const [open, setOpen] = useState(false);
   const v = state.values ?? {};
+  const [accountId, setAccountId] = useState(v.account_id ?? (accounts.length === 1 ? accounts[0]!.value : ""));
+  const [receivedOn, setReceivedOn] = useState(v.payment_date ?? today);
+  const selected = accounts.find((a) => a.value === accountId);
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
@@ -105,7 +110,7 @@ function PaymentDialog({
           Enregistrer le paiement
         </Button>
       </DialogTrigger>
-      <DialogContent className="sm:max-w-md">
+      <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-xl">
         <DialogHeader>
           <DialogTitle>Paiement de {number}</DialogTitle>
           <DialogDescription>
@@ -127,7 +132,8 @@ function PaymentDialog({
               label="Compte crédité"
               placeholder="Choisir…"
               options={accounts}
-              defaultValue={v.account_id ?? (accounts.length === 1 ? accounts[0]!.value : "")}
+              value={accountId}
+              onChange={(e) => setAccountId(e.target.value)}
               errors={state.fieldErrors?.account_id}
             />
             <Field
@@ -138,7 +144,15 @@ function PaymentDialog({
               min={issueDate}
               max={today}
               defaultValue={v.payment_date ?? today}
+              onChange={(e) => setReceivedOn(e.target.value)}
               errors={state.fieldErrors?.payment_date}
+            />
+            <PaymentDetailsFields
+              accountType={selected?.kind}
+              values={v}
+              errors={state.fieldErrors}
+              receivedOn={receivedOn}
+              idPrefix={`pay-${id}-`}
             />
             <SelectField
               name="category_id"
@@ -173,7 +187,7 @@ export type DocumentActionsProps = {
   number: string | null;
   converted: boolean;
   amountLabel: string;
-  accounts: Option[];
+  accounts: AccountOption[];
   categories: Option[];
   defaultCategory?: string;
   today: string;

@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { CURRENCIES } from "@/shared/validation/treasury";
+import { CURRENCIES, paymentDetailsShape } from "@/shared/validation/treasury";
 
 /**
  * Schémas Zod partagés (formulaires + Server Actions) pour la facturation (Phase 3).
@@ -134,6 +134,7 @@ export const paymentSchema = z.object({
   account_id: id("le compte crédité"),
   payment_date: date,
   category_id: id("une catégorie"),
+  ...paymentDetailsShape,
 });
 
 // --- Entreprise (mentions légales) ---------------------------------------------

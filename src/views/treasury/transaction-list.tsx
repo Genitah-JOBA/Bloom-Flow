@@ -66,6 +66,8 @@ function TransactionCard({ transaction: t, showAuthor }: { transaction: Transact
           <p className="type-small text-muted-foreground">
             <span>{typeLabel}</span>
             <span aria-hidden> · </span>
+            <span>{t.flow === "external" ? "Externe" : "Interne"}</span>
+            <span aria-hidden> · </span>
             <TransactionDate value={t.transaction_date} />
           </p>
         </div>
@@ -120,6 +122,7 @@ function TransactionTable({ rows, showAuthor }: { rows: TransactionView[]; showA
             </TableCell>
             <TableCell>
               <TransactionTypeLabel type={t.type} reversal={Boolean(t.reverses_id)} />
+              <span className="type-small block text-muted-foreground">{t.flow === "external" ? "Externe" : "Interne"}</span>
             </TableCell>
             <TableCell className="max-w-72">
               <Link href={`/transactions/${t.id}`} className="line-clamp-1 font-medium after:absolute after:inset-0 hover:underline">

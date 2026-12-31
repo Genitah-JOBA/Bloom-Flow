@@ -18,6 +18,8 @@ export type DashboardScope = "all" | "national" | "international";
 export type CategoryType = "income" | "expense";
 export type ClientKind = "company" | "individual";
 export type TransactionType = "income" | "expense" | "transfer";
+/** interne : au sein de l'entreprise ; externe : entre l'entreprise et un client. */
+export type TransactionFlow = "internal" | "external";
 export type TransactionStatus = "draft" | "pending_approval" | "approved" | "rejected";
 export type InvoiceType = "quote" | "invoice";
 export type InvoiceStatus = "draft" | "sent" | "accepted" | "declined" | "paid" | "overdue" | "cancelled";
@@ -80,8 +82,20 @@ export type Database = {
           created_by: string;
           approved_by: string | null;
           approved_at: string | null;
+          flow: TransactionFlow;
+          payer_name: string | null;
+          payer_phone: string | null;
+          payer_bank: string | null;
+          payer_account: string | null;
+          sent_on: string | null;
         } & Timestamps;
         Insert: {
+          flow?: TransactionFlow;
+          payer_name?: string | null;
+          payer_phone?: string | null;
+          payer_bank?: string | null;
+          payer_account?: string | null;
+          sent_on?: string | null;
           account_id: string;
           target_account_id?: string | null;
           category_id?: string | null;
@@ -302,7 +316,17 @@ export type Database = {
       save_invoice_draft: { Args: { p_id: string | null; p_doc: Json; p_items: Json }; Returns: string };
       convert_quote_to_invoice: { Args: { p_quote_id: string }; Returns: string };
       record_invoice_payment: {
-        Args: { p_invoice_id: string; p_account_id: string; p_payment_date: string; p_category_id: string };
+        Args: {
+          p_invoice_id: string;
+          p_account_id: string;
+          p_payment_date: string;
+          p_category_id: string;
+          p_payer_name?: string | null;
+          p_payer_phone?: string | null;
+          p_payer_bank?: string | null;
+          p_payer_account?: string | null;
+          p_sent_on?: string | null;
+        };
         Returns: string;
       };
       dashboard_summary: { Args: { p_scope?: DashboardScope }; Returns: Json };
