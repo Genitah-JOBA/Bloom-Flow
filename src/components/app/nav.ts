@@ -13,7 +13,14 @@ export type NavIcon =
   | "users"
   | "palette";
 
+export type NavGroup = "Pilotage" | "Facturation" | "Administration" | "Ressources";
+export const NAV_GROUPS: NavGroup[] = ["Pilotage", "Facturation", "Administration", "Ressources"];
+
+/** Compteur affiché à droite d'un lien (calculé côté serveur). */
+export type NavBadges = Partial<Record<string, { count: number; label: string; tone: "brand" | "warning" }>>;
+
 export type NavItem = {
+  group: NavGroup;
   href: string;
   label: string;
   icon: NavIcon;
@@ -25,15 +32,15 @@ export type NavItem = {
 
 /** Navigation principale, filtrée selon la matrice RBAC. */
 export const NAV_ITEMS: NavItem[] = [
-  { href: "/", label: "Accueil", icon: "home" },
-  { href: "/tableau-de-bord", label: "Tableau de bord", icon: "dashboard", anyOf: ["dashboard.view"], phase: 4 },
-  { href: "/transactions", label: "Transactions", icon: "transactions", anyOf: ["transactions.viewAll", "transactions.viewOwn"] },
-  { href: "/depenses", label: "Mes demandes", icon: "expenses", anyOf: ["expenses.submit"] },
-  { href: "/validation", label: "Validation", icon: "approvals", anyOf: ["expenses.approve"] },
-  { href: "/factures", label: "Devis et factures", icon: "invoices", anyOf: ["invoices.manage"], phase: 3 },
-  { href: "/clients", label: "Clients", icon: "clients", anyOf: ["invoices.manage"], phase: 3 },
-  { href: "/comptes", label: "Comptes et catégories", icon: "accounts", anyOf: ["settings.manage"] },
-  { href: "/journal", label: "Journal d'audit", icon: "audit", anyOf: ["audit.view"], phase: 4 },
-  { href: "/utilisateurs", label: "Utilisateurs", icon: "users", anyOf: ["users.manage"], phase: 4 },
-  { href: "/charte", label: "Charte graphique", icon: "palette" },
+  { group: "Pilotage", href: "/", label: "Accueil", icon: "home" },
+  { group: "Pilotage", href: "/tableau-de-bord", label: "Tableau de bord", icon: "dashboard", anyOf: ["dashboard.view"], phase: 4 },
+  { group: "Pilotage", href: "/transactions", label: "Transactions", icon: "transactions", anyOf: ["transactions.viewAll", "transactions.viewOwn"] },
+  { group: "Pilotage", href: "/depenses", label: "Mes demandes", icon: "expenses", anyOf: ["expenses.submit"] },
+  { group: "Pilotage", href: "/validation", label: "Validation", icon: "approvals", anyOf: ["expenses.approve"] },
+  { group: "Facturation", href: "/factures", label: "Devis et factures", icon: "invoices", anyOf: ["invoices.manage"], phase: 3 },
+  { group: "Facturation", href: "/clients", label: "Clients", icon: "clients", anyOf: ["invoices.manage"], phase: 3 },
+  { group: "Administration", href: "/comptes", label: "Comptes et catégories", icon: "accounts", anyOf: ["settings.manage"] },
+  { group: "Administration", href: "/journal", label: "Journal d'audit", icon: "audit", anyOf: ["audit.view"], phase: 4 },
+  { group: "Administration", href: "/utilisateurs", label: "Utilisateurs", icon: "users", anyOf: ["users.manage"], phase: 4 },
+  { group: "Ressources", href: "/charte", label: "Charte graphique", icon: "palette" },
 ];

@@ -1,7 +1,7 @@
 import { Suspense, type ReactNode } from "react";
 import { Logo } from "@/components/bloomflow/logo";
-import { MainNav, MainNavSkeleton } from "@/components/app/main-nav";
-import { UserMenu } from "@/components/app/user-menu";
+import Link from "next/link";
+import { MainNavSkeleton, MobileNav, SidebarNav } from "@/components/app/main-nav";
 import { SetupNotice } from "@/components/auth/setup-notice";
 import { isSupabaseConfigured } from "@/lib/supabase/config";
 
@@ -21,23 +21,27 @@ export default function AppLayout({ children }: { children: ReactNode }) {
 
   return (
     <div className="flex flex-1 flex-col lg:flex-row">
-      <aside className="dark flex shrink-0 flex-col gap-6 bg-background px-4 py-5 lg:sticky lg:top-0 lg:h-dvh lg:w-72 lg:px-5 lg:py-7">
-        <div className="px-2">
+      {/* Grand écran : barre latérale fixe */}
+      <aside className="dark sticky top-0 hidden h-dvh w-72 shrink-0 flex-col gap-8 border-r border-chocolat bg-background px-4 py-7 lg:flex">
+        <Link href="/" aria-label="BloomFlow, accueil" className="w-fit rounded-md px-3 outline-none focus-visible:ring-3 focus-visible:ring-ring/50">
           <Logo size="md" />
-        </div>
+        </Link>
         <Suspense fallback={<MainNavSkeleton />}>
-          <MainNav />
+          <SidebarNav />
         </Suspense>
       </aside>
 
-      <div className="flex min-w-0 flex-1 flex-col">
-        <header className="flex min-h-16 items-center justify-end border-b px-6">
-          <Suspense fallback={<div aria-hidden className="h-9 w-48 animate-pulse rounded-md bg-muted" />}>
-            <UserMenu />
-          </Suspense>
-        </header>
-        <main className="flex-1 px-6 py-8 lg:px-10 lg:py-10">{children}</main>
-      </div>
+      {/* Téléphone et tablette : barre du haut + menu latéral */}
+      <header className="dark sticky top-0 z-40 flex h-16 items-center justify-between gap-4 border-b border-chocolat bg-background px-4 sm:px-6 lg:hidden">
+        <Link href="/" aria-label="BloomFlow, accueil" className="rounded-md outline-none focus-visible:ring-3 focus-visible:ring-ring/50">
+          <Logo size="sm" />
+        </Link>
+        <Suspense fallback={<div aria-hidden className="size-11 animate-pulse rounded-md bg-card" />}>
+          <MobileNav />
+        </Suspense>
+      </header>
+
+      <main className="min-w-0 flex-1 px-4 py-8 sm:px-6 lg:px-10 lg:py-10">{children}</main>
     </div>
   );
 }
