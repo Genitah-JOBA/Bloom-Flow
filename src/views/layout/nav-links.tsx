@@ -8,7 +8,9 @@ import {
   Building2,
   CheckCheck,
   FileText,
-  BookOpen, Landmark,
+  BookOpen,
+  Bell,
+  Landmark,
   LayoutDashboard,
   Lock,
   Palette,
@@ -22,6 +24,7 @@ import { NAV_GROUPS, type NavBadges, type NavIcon, type NavItem } from "./nav";
 
 const ICONS: Record<NavIcon, LucideIcon> = {
   guide: BookOpen,
+  notifications: Bell,
   dashboard: LayoutDashboard,
   transactions: ArrowLeftRight,
   expenses: ReceiptText,

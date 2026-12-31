@@ -6,15 +6,22 @@ import type { CurrentUser } from "@/shared/types/domain";
 import { UserCard, type UserSummary } from "./user-card";
 
 /** Données fournies par le controller (loadNavigation). */
-export type NavigationData = { user: CurrentUser; pendingApprovals: number; missingReceipts: number };
+export type NavigationData = { user: CurrentUser; pendingApprovals: number; missingReceipts: number; unreadNotifications: number };
 
 /** Liens autorisés, badges et identité, calculés à partir des données du controller. */
-function navData({ user, pendingApprovals, missingReceipts }: NavigationData) {
+function navData({ user, pendingApprovals, missingReceipts, unreadNotifications }: NavigationData) {
   const items = NAV_ITEMS.filter((item) => !item.anyOf || item.anyOf.some((p) => can(user.role, p)));
 
   const badges: NavBadges = {};
   if (pendingApprovals) {
     badges["/validation"] = { count: pendingApprovals, label: pendingApprovals > 1 ? "demandes en attente" : "demande en attente", tone: "brand" };
+  }
+  if (unreadNotifications) {
+    badges["/notifications"] = {
+      count: unreadNotifications,
+      label: unreadNotifications > 1 ? "notifications non lues" : "notification non lue",
+      tone: "brand",
+    };
   }
   if (missingReceipts) {
     badges["/depenses"] = { count: missingReceipts, label: missingReceipts > 1 ? "justificatifs manquants" : "justificatif manquant", tone: "warning" };

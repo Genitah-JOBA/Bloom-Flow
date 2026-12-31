@@ -222,6 +222,26 @@ export type Database = {
           { foreignKeyName: "profile_details_id_fkey"; columns: ["id"]; isOneToOne: true; referencedRelation: "profiles"; referencedColumns: ["id"] },
         ];
       };
+      notifications: {
+        Row: {
+          id: string;
+          recipient_id: string;
+          kind: "expense_submitted" | "expense_approved" | "expense_rejected";
+          transaction_id: string | null;
+          actor_id: string | null;
+          actor_name: string;
+          amount: number | null;
+          currency: Database["public"]["Enums"]["currency_code"] | null;
+          category_name: string | null;
+          notes: string | null;
+          reason: string | null;
+          read_at: string | null;
+          created_at: string;
+        };
+        Insert: never;
+        Update: { read_at?: string | null };
+        Relationships: [];
+      };
       company_settings: {
         Row: {
           id: string;

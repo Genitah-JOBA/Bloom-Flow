@@ -182,6 +182,26 @@ await ok("l'admin rejette avec motif : solde inchangé", "admin", `
   (r) => r[0].status === "rejected");
 if ((await bal("Banque BOA")) !== 5000000) { fail++; console.log("  ✗ solde banque après rejet"); } else pass++;
 
+console.log("\nNotifications des demandes");
+await ok("le Directeur financier est notifié des 3 demandes soumises", "admin", `select count(*)::int n from public.notifications where kind = 'expense_submitted'`, (r) => r[0].n === 3);
+await ok("le CTO est notifié des demandes du DG, pas des siennes", "cto", `select actor_id from public.notifications where kind = 'expense_submitted'`,
+  (r) => r.length === 2 && r.every((x) => x.actor_id === U.dg));
+await ok("le DG est notifié de la demande du CTO, avec son résumé", "dg", `select actor_id, amount, currency, category_name from public.notifications where kind = 'expense_submitted'`,
+  (r) => r.length === 1 && r[0].actor_id === U.cto && Number(r[0].amount) === 50000 && r[0].currency === "MGA" && r[0].category_name === "Fournitures");
+await ok("un brouillon ne notifie personne", "postgres", `select count(*)::int n from public.notifications where transaction_id = '${d1.id}' and kind = 'expense_submitted'`, (r) => r[0].n === 2);
+await ok("l'Investisseur n'est pas notifié", "inv", `select * from public.notifications`, (r) => r.length === 0);
+await ok("le DG marque sa notification comme lue", "dg", `update public.notifications set read_at = now() where kind = 'expense_submitted' returning read_at`, (r) => r.length === 1 && r[0].read_at);
+await ok("le DG est prévenu de ses 2 demandes validées, par le Directeur financier", "dg",
+  `select actor_id, reason from public.notifications where kind = 'expense_approved'`, (r) => r.length === 2 && r.every((x) => x.actor_id === U.admin && x.reason === null));
+await ok("le CTO est prévenu du rejet, avec le motif", "cto",
+  `select reason, amount from public.notifications where kind = 'expense_rejected'`, (r) => r.length === 1 && r[0].reason === "Hors budget" && Number(r[0].amount) === 50000);
+await ok("le Directeur financier n'est pas notifié de ses propres décisions", "admin",
+  `select count(*)::int n from public.notifications where kind <> 'expense_submitted'`, (r) => r[0].n === 0);
+await ok("le DG ne touche pas aux notifications des autres (0 ligne)", "dg", `update public.notifications set read_at = now() where recipient_id <> '${U.dg}' returning id`, (r) => r.length === 0);
+await ko("une notification ne change pas de destinataire", "dg", `update public.notifications set recipient_id = '${U.cto}'`, /permission/);
+await ko("personne ne crée de notification via l'API", "admin", `insert into public.notifications (recipient_id, kind, actor_name) values ('${U.dg}', 'expense_submitted', 'x')`, /permission/);
+await ko("personne ne supprime de notification via l'API", "admin", `delete from public.notifications`, /permission/);
+
 console.log("\nEntrées, virements, contre-passation");
 await ok("l'admin enregistre une entrée (approuvée d'office)", "admin", `
   insert into public.transactions (account_id, category_id, type, amount) values ('${banque}', '${ventes}', 'income', 750000) returning status`,
@@ -410,8 +430,9 @@ const MATRIX = {
   company_settings: { admin: "all", dg: "none", cto: "none", inv: "none", unknown: "none" },
   audit_logs:       { admin: "all", dg: "none", cto: "none", inv: "none", unknown: "none" },
   profile_details:  { admin: "all", dg: "self", cto: "self", inv: "none", unknown: "none" },
+  notifications:    { admin: "self", dg: "self", cto: "self", inv: "none", unknown: "none" },
 };
-const OWNER = { profiles: "id", transactions: "created_by", profile_details: "id" };
+const OWNER = { profiles: "id", transactions: "created_by", profile_details: "id", notifications: "recipient_id" };
 for (const [table, rules] of Object.entries(MATRIX)) {
   // La vue account_labels filtre sur le rôle connecté : sa référence est la table des comptes.
   const [{ n: total }] = await q(`select count(*)::int as n from public.${table === "account_labels" ? "accounts" : table}`);

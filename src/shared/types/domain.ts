@@ -124,3 +124,6 @@ export type AuditEntry = {
 export type Profile = Tables<"profiles">;
 /** Informations personnelles (la personne elle-même et le Directeur financier). */
 export type ProfileDetails = Pick<Tables<"profile_details">, "last_name" | "first_name" | "id_document" | "phone" | "address">;
+
+/** Notification interne (demande soumise par un autre cadre). */
+export type AppNotification = Tables<"notifications">;

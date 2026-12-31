@@ -29,6 +29,8 @@ Portail interne d'Oddity in Bloom : trésorerie (Caisse, Banque, Mobile Money), 
    - [supabase/migrations/20261231000300_tableau_de_bord.sql](supabase/migrations/20261231000300_tableau_de_bord.sql) : indicateurs du tableau de bord (fonctions agrégées réservées au DG, au CTO et au Directeur financier) et taux de change EUR/USD ;
    - [supabase/migrations/20261231000400_tableau_de_bord_zones.sql](supabase/migrations/20261231000400_tableau_de_bord_zones.sql) : vues « National » (ariary) et « International » (devises) du tableau de bord ;
    - [supabase/migrations/20261231000500_international_euro_profils.sql](supabase/migrations/20261231000500_international_euro_profils.sql) : vue International exprimée en euros, et fiches personnelles des collaborateurs (nom, prénom, CIN ou passeport, téléphone, adresse) ;
+   - [supabase/migrations/20261231000600_notifications.sql](supabase/migrations/20261231000600_notifications.sql) : notifications internes — les cadres (DG, Directeur technique, Directeur financier) sont prévenus de chaque demande de dépense soumise par un autre ;
+   - [supabase/migrations/20261231000700_notifications_decision.sql](supabase/migrations/20261231000700_notifications_decision.sql) : le demandeur est prévenu quand sa demande est validée ou rejetée (avec le motif) ;
    - [supabase/seed.sql](supabase/seed.sql) : comptes Caisse, Banque, MVola, Orange Money et Airtel Money, plus les catégories de départ.
 3. Dans **Authentication > Sign In / Providers**, **désactivez « Allow new users to sign up »**. BloomFlow est réservé aux collaborateurs : les comptes sont créés sur invitation uniquement.
 4. Dans **Authentication > URL Configuration**, renseignez l'URL du site (`http://localhost:3000` en développement) et ajoutez `http://localhost:3000/auth/confirm` aux URL de redirection.
@@ -111,7 +113,7 @@ Ces permissions sont appliquées à trois niveaux :
 | `npm run dev` | Serveur de développement |
 | `npm run build` | Build de production |
 | `npm run lint` | ESLint |
-| `npm run test:db` | Teste la migration et les règles ci-dessus (230 vérifications, dont une matrice de visibilité par rôle sur chaque table). Tourne sur PGlite, une version de PostgreSQL qui s'exécute localement, sans Supabase ni Docker. |
+| `npm run test:db` | Teste la migration et les règles ci-dessus (248 vérifications, dont une matrice de visibilité par rôle sur chaque table). Tourne sur PGlite, une version de PostgreSQL qui s'exécute localement, sans Supabase ni Docker. |
 
 ## Mise en production (Vercel + Supabase Cloud)
 
