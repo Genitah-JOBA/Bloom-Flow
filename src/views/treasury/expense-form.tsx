@@ -2,7 +2,7 @@
 
 import { useActionState, useState } from "react";
 import { Save, Send } from "lucide-react";
-import { AmountField, Field, FormMessage, SelectField, SubmitButton, TextareaField, type Option } from "@/views/forms/fields";
+import { AmountField, Field, FormMessage, SelectField, SubmitButton, TextareaField, type Option, RequiredNote } from "@/views/forms/fields";
 import { ReceiptUpload } from "@/views/forms/receipt-upload";
 import { saveExpense } from "@/server/controllers/expense.actions";
 import type { CurrencyCode } from "@/shared/types/database.types";
@@ -43,10 +43,12 @@ export function ExpenseForm({
     <form action={action} className="grid max-w-3xl gap-6" noValidate>
       {initial && <input type="hidden" name="id" value={initial.id} />}
       <FormMessage message={state.message} ok={state.ok} />
+      <RequiredNote />
 
       <div className="grid gap-5 sm:grid-cols-2">
         <AmountField
           name="amount"
+          required
           label="Montant"
           currency={SYMBOL[currency]}
           defaultValue={v.amount ?? (initial ? String(initial.amount).replace(".", ",") : "")}
@@ -54,6 +56,7 @@ export function ExpenseForm({
         />
         <Field
           name="transaction_date"
+          required
           label="Date de la dépense"
           type="date"
           max={today}
@@ -62,6 +65,7 @@ export function ExpenseForm({
         />
         <SelectField
           name="category_id"
+          required
           label="Catégorie"
           placeholder="Choisir…"
           options={categories}
@@ -70,6 +74,7 @@ export function ExpenseForm({
         />
         <SelectField
           name="account_id"
+          required
           label="Compte imputé"
           placeholder="Choisir…"
           options={accounts}
@@ -82,6 +87,7 @@ export function ExpenseForm({
 
       <TextareaField
         name="notes"
+        required
         label="Motif détaillé"
         rows={4}
         placeholder="Ex. : achat de 10 ramettes de papier pour l'atelier"
@@ -89,7 +95,10 @@ export function ExpenseForm({
         errors={state.fieldErrors?.notes}
       />
 
-      <ReceiptUpload userId={userId} defaultPath={v.receipt_path || initial?.receipt_path} errors={state.fieldErrors?.receipt_path}
+      <ReceiptUpload
+        userId={userId}
+        defaultPath={v.receipt_path || initial?.receipt_path}
+        errors={state.fieldErrors?.receipt_path}
         label="Pièce justificative (facultative à ce stade)"
         hint="Si l'achat est déjà fait, joignez le reçu maintenant. Sinon, vous le joindrez après la validation, une fois l'achat effectué. JPG, PNG ou PDF, 5 Mo au maximum."
       />

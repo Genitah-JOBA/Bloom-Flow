@@ -2,11 +2,11 @@
 
 import { CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis, type TooltipContentProps } from "recharts";
 import type { NameType, ValueType } from "recharts/types/component/DefaultTooltipContent";
-import { formatAmount } from "@/shared/format";
+import { formatAmount, type Currency } from "@/shared/format";
 import type { MonthlyPoint } from "@/shared/types/domain";
 
 /**
- * Courbe mensuelle Entrées vs Sorties (en ariary).
+ * Courbe mensuelle Entrées vs Sorties (en ariary, ou en euros pour la vue International).
  * Le vert et le rouge de la charte (sens des montants) se confondent pour un lecteur
  * daltonien : chaque série a donc aussi son trait (plein / pointillé), sa forme de
  * marqueur (rond / carré) et son nom au bout de la courbe. Une vue tableau suit le graphique.
@@ -34,7 +34,7 @@ function Marker({ cx, cy, shape, color, size = 8 }: { cx?: number; cy?: number; 
   );
 }
 
-function ChartTooltip({ active, payload, label }: TooltipContentProps<ValueType, NameType>) {
+function ChartTooltip({ active, payload, label, currency }: TooltipContentProps<ValueType, NameType> & { currency: Currency }) {
   if (!active || !payload?.length) return null;
   return (
     <div className="grid min-w-48 gap-1.5 rounded-lg border bg-popover px-3 py-2.5 text-sm text-popover-foreground shadow-md">
@@ -49,7 +49,7 @@ function ChartTooltip({ active, payload, label }: TooltipContentProps<ValueType,
               </svg>
               {s.label}
             </span>
-            <span className="type-amount text-foreground">{formatAmount(Number(item?.value ?? 0), { decimals: 0 })}</span>
+            <span className="type-amount text-foreground">{formatAmount(Number(item?.value ?? 0), { currency, decimals: 0 })}</span>
           </p>
         );
       })}
@@ -57,7 +57,8 @@ function ChartTooltip({ active, payload, label }: TooltipContentProps<ValueType,
   );
 }
 
-export function FlowChart({ data }: { data: MonthlyPoint[] }) {
+export function FlowChart({ data, currency = "MGA" }: { data: MonthlyPoint[]; currency?: Currency }) {
+  const unit = currency === "EUR" ? "en euros" : "en ariary";
   const last = data.length - 1;
 
   return (
@@ -75,7 +76,7 @@ export function FlowChart({ data }: { data: MonthlyPoint[] }) {
         ))}
       </ul>
 
-      <div className="h-72 w-full" role="img" aria-label={`Entrées et sorties mensuelles sur ${data.length} mois, en ariary. Détail dans le tableau ci-dessous.`}>
+      <div className="h-72 w-full" role="img" aria-label={`Entrées et sorties mensuelles sur ${data.length} mois, ${unit}. Détail dans le tableau ci-dessous.`}>
         <ResponsiveContainer width="100%" height="100%">
           <LineChart data={data} margin={{ top: 12, right: 64, bottom: 4, left: 4 }}>
             <CartesianGrid vertical={false} stroke="var(--border)" />
@@ -95,7 +96,7 @@ export function FlowChart({ data }: { data: MonthlyPoint[] }) {
               width={56}
               tick={{ fill: "var(--muted-foreground)", fontSize: 12 }}
             />
-            <Tooltip content={ChartTooltip} cursor={{ stroke: "var(--muted-foreground)", strokeWidth: 1, strokeDasharray: "3 3" }} />
+            <Tooltip content={(props) => <ChartTooltip {...props} currency={currency} />} cursor={{ stroke: "var(--muted-foreground)", strokeWidth: 1, strokeDasharray: "3 3" }} />
             {SERIES.map((s) => (
               <Line
                 key={s.key}
@@ -155,10 +156,10 @@ export function FlowChart({ data }: { data: MonthlyPoint[] }) {
                 return (
                   <tr key={p.month} className="border-b last:border-0">
                     <th scope="row" className="px-3 py-2 text-left font-normal capitalize">{monthLong.format(toDate(p.month))}</th>
-                    <td className="type-amount px-3 py-2 text-right">{formatAmount(p.income, { decimals: 0 })}</td>
-                    <td className="type-amount px-3 py-2 text-right">{formatAmount(p.expense, { decimals: 0 })}</td>
+                    <td className="type-amount px-3 py-2 text-right">{formatAmount(p.income, { currency, decimals: 0 })}</td>
+                    <td className="type-amount px-3 py-2 text-right">{formatAmount(p.expense, { currency, decimals: 0 })}</td>
                     <td className={`type-amount px-3 py-2 text-right ${net < 0 ? "text-negative" : net > 0 ? "text-positive" : ""}`}>
-                      {formatAmount(net, { decimals: 0, sign: net < 0 ? "out" : net > 0 ? "in" : "none" })}
+                      {formatAmount(net, { currency, decimals: 0, sign: net < 0 ? "out" : net > 0 ? "in" : "none" })}
                     </td>
                   </tr>
                 );

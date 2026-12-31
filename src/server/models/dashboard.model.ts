@@ -18,6 +18,7 @@ export async function findDashboardSummary(scope: DashboardScope = "all"): Promi
   // PostgREST renvoie les NUMERIC du JSON tels quels : on normalise en nombres.
   return {
     ...s,
+    display_currency: s.display_currency === "EUR" ? "EUR" : "MGA",
     consolidated_mga: num(s.consolidated_mga),
     month_income_mga: num(s.month_income_mga),
     month_expense_mga: num(s.month_expense_mga),

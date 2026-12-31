@@ -347,28 +347,53 @@ await ko("un taux doit être positif", "admin", `update public.company_settings 
 console.log("\nTableau de bord : national / international");
 await ok("national = comptes en ariary uniquement", "dg", `select public.dashboard_summary('national') as s`, (r) =>
   r[0].s.accounts.length > 0 && r[0].s.accounts.every((a) => a.currency === "MGA") && Number(r[0].s.consolidated_mga) === Number(ref.consolidated));
-await ok("international = comptes en devises uniquement", "dg", `select public.dashboard_summary('international') as s`, (r) =>
-  r[0].s.accounts.length > 0 && r[0].s.accounts.every((a) => a.currency !== "MGA") && Number(r[0].s.consolidated_mga) === Number(eurTotal.total) * 5000);
+await ok("international = comptes en devises uniquement, exprimés en euros", "dg", `select public.dashboard_summary('international') as s`, (r) =>
+  r[0].s.display_currency === "EUR" && r[0].s.accounts.length > 0 && r[0].s.accounts.every((a) => a.currency !== "MGA") && Number(r[0].s.consolidated_mga) === Number(eurTotal.total));
+await ok("  → national et ensemble restent en ariary", "dg", `select public.dashboard_summary('national')->>'display_currency' as n, public.dashboard_summary()->>'display_currency' as a`, (r) => r[0].n === "MGA" && r[0].a === "MGA");
 await ok("national + international = ensemble (solde, mois, impayés, attente)", "admin", `
   select public.dashboard_summary('all') as a, public.dashboard_summary('national') as n, public.dashboard_summary('international') as i`, (r) => {
   const { a, n, i } = r[0];
   const k = (s, f) => Number(f(s));
-  return [(s) => s.consolidated_mga, (s) => s.month_income_mga, (s) => s.month_expense_mga, (s) => s.unpaid.total_mga, (s) => s.pending.count, (s) => s.overdue.count]
-    .every((f) => k(a, f) === k(n, f) + k(i, f));
+  // International est en euros (1 € = 5 000 Ar) ; les compteurs ne dépendent pas de la devise.
+  return [(s) => s.consolidated_mga, (s) => s.month_income_mga, (s) => s.month_expense_mga, (s) => s.unpaid.total_mga].every((f) => k(a, f) === k(n, f) + k(i, f) * 5000)
+    && [(s) => s.pending.count, (s) => s.overdue.count, (s) => s.unpaid.count].every((f) => k(a, f) === k(n, f) + k(i, f));
 });
 await ok("courbes : national + international = ensemble, mois par mois", "cto", `
-  select a.month, a.income = n.income + i.income and a.expense = n.expense + i.expense as eq
+  select a.month, a.income = n.income + i.income * 5000 and a.expense = n.expense + i.expense * 5000 as eq
     from public.dashboard_monthly(12, 'all') a
     join public.dashboard_monthly(12, 'national') n using (month)
     join public.dashboard_monthly(12, 'international') i using (month)`, (r) => r.length === 12 && r.every((x) => x.eq));
 await ok("postes : national + international = ensemble", "admin", `
   select (select coalesce(sum(total), 0) from public.dashboard_expenses_by_category(12, 'all')) as a,
          (select coalesce(sum(total), 0) from public.dashboard_expenses_by_category(12, 'national'))
-       + (select coalesce(sum(total), 0) from public.dashboard_expenses_by_category(12, 'international')) as ni`, (r) => Number(r[0].a) === Number(r[0].ni));
+       + 5000 * (select coalesce(sum(total), 0) from public.dashboard_expenses_by_category(12, 'international')) as ni`, (r) => Number(r[0].a) === Number(r[0].ni));
 await ok("sans argument : comportement d'origine (ensemble)", "dg", `select public.dashboard_summary() = public.dashboard_summary('all') as eq`, (r) => r[0].eq);
 await ko("zone inconnue refusée", "dg", `select public.dashboard_summary('europe')`, /Zone inconnue/);
 await ko("l'Investisseur n'a pas la vue nationale", "inv", `select public.dashboard_summary('national')`, /réservé/);
 await ko("les fonctions internes ne sont pas exposées", "dg", `select public.dashboard_in_scope('MGA', 'all')`, /permission/);
+await ok("un compte en dollars sans taux du dollar est signalé (USD)", "admin", `insert into public.accounts (name, type, currency, initial_balance) values ('Banque USD', 'bank', 'USD', 200) returning id`);
+await ok("  → USD manquant en international, total en euros inchangé", "dg", `select public.dashboard_summary('international') as s`, (r) =>
+  r[0].s.missing_rates.includes("USD") && Number(r[0].s.consolidated_mga) === Number(eurTotal.total));
+await ok("taux du dollar : 1 $ = 4 000 Ar", "admin", `update public.company_settings set usd_rate = 4000 returning usd_rate`);
+await ok("  → 200 $ = 160 € ajoutés au total en euros", "dg", `select public.dashboard_summary('international') as s`, (r) =>
+  r[0].s.missing_rates.length === 0 && Number(r[0].s.consolidated_mga) === Number(eurTotal.total) + 160);
+await ok("sans taux de l'euro, l'international réclame aussi EUR", "admin", `update public.company_settings set eur_rate = null returning id`);
+await ok("  → EUR signalé ; les comptes en euros restent comptés à leur valeur", "dg", `select public.dashboard_summary('international') as s`, (r) =>
+  r[0].s.missing_rates.includes("EUR") && Number(r[0].s.consolidated_mga) === Number(eurTotal.total));
+await ok("on remet les taux pour la suite", "admin", `update public.company_settings set eur_rate = 5000, usd_rate = null returning id`);
+await q(`update public.accounts set is_archived = true where name = 'Banque USD'`);
+
+console.log("\nInformations personnelles (profile_details)");
+await ok("le DG renseigne ses informations", "dg", `insert into public.profile_details (id, last_name, first_name, id_document, phone, address)
+  values ('${U.dg}', 'Rakoto', 'Jean', '101 211 000 111', '+261 34 00 000 01', 'Lot II A 1, Antananarivo') returning id`);
+await ok("  → et les modifie", "dg", `update public.profile_details set phone = '+261 34 00 000 02' where id = '${U.dg}' returning phone`, (r) => r.length === 1);
+await ko("le DG ne crée pas la fiche d'un autre", "dg", `insert into public.profile_details (id, last_name) values ('${U.cto}', 'X')`, /row-level security/);
+await ok("le CTO ne voit pas la fiche du DG", "cto", `select * from public.profile_details`, (r) => r.length === 0);
+await ok("l'Investisseur non plus (il ne voit que les noms des profils)", "inv", `select * from public.profile_details`, (r) => r.length === 0);
+await ok("le Directeur financier voit et corrige la fiche", "admin", `update public.profile_details set address = 'Lot II A 2, Antananarivo' where id = '${U.dg}' returning id`, (r) => r.length === 1);
+await ok("  → changement tracé dans le journal", "admin", `select count(*)::int n from public.audit_logs where table_name = 'profile_details'`, (r) => r[0].n >= 3);
+await ko("l'identifiant d'une fiche ne se modifie pas", "dg", `update public.profile_details set id = '${U.cto}' where id = '${U.dg}'`, /permission/);
+await ko("un compte inactif n'écrit rien", "unknown", `insert into public.profile_details (id, last_name) values ('${U.unknown}', 'X')`, /row-level security/);
 
 console.log("\nMatrice de sécurité par rôle (phase 4)");
 // Ce que chaque rôle voit de chaque table, comparé au contenu réel (lu en superutilisateur).
@@ -384,8 +409,9 @@ const MATRIX = {
   invoice_items:    { admin: "all", dg: "none", cto: "none", inv: "none", unknown: "none" },
   company_settings: { admin: "all", dg: "none", cto: "none", inv: "none", unknown: "none" },
   audit_logs:       { admin: "all", dg: "none", cto: "none", inv: "none", unknown: "none" },
+  profile_details:  { admin: "all", dg: "self", cto: "self", inv: "none", unknown: "none" },
 };
-const OWNER = { profiles: "id", transactions: "created_by" };
+const OWNER = { profiles: "id", transactions: "created_by", profile_details: "id" };
 for (const [table, rules] of Object.entries(MATRIX)) {
   // La vue account_labels filtre sur le rôle connecté : sa référence est la table des comptes.
   const [{ n: total }] = await q(`select count(*)::int as n from public.${table === "account_labels" ? "accounts" : table}`);

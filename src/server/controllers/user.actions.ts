@@ -5,7 +5,7 @@ import { updateProfile } from "@/server/models/profile.model";
 import { createAccessLink, createInviteLink, inviteUser } from "@/server/services/auth.service";
 import { requirePermission } from "@/server/services/session.service";
 import type { FormState } from "@/shared/validation/auth";
-import { inviteUserSchema, updateUserSchema } from "@/shared/validation/admin";
+import { inviteUserSchema, setActiveSchema, updateUserSchema } from "@/shared/validation/admin";
 import { failed, formInput, invalid, isUuid, refreshApp } from "./form";
 
 /** Controller « utilisateurs et rôles » (Directeur financier). */
@@ -17,13 +17,26 @@ export async function updateUserAction(_prev: FormState, formData: FormData): Pr
 
   const { id, ...changes } = parsed.data;
   // Garde-fou (aussi vérifié par la base) : on ne se retire pas ses propres droits.
-  if (id === me.id && (changes.role !== me.role || !changes.is_active)) {
-    return failed("Vous ne pouvez pas modifier votre propre rôle ni désactiver votre propre compte.", formData);
+  if (id === me.id && changes.role !== me.role) {
+    return failed("Vous ne pouvez pas modifier votre propre rôle.", formData);
   }
   const result = await updateProfile(id, changes);
   if (!result.ok) return failed(result.message, formData);
   refreshApp();
-  return { ok: true, message: changes.is_active ? "Utilisateur enregistré." : "Utilisateur enregistré : son compte est désactivé." };
+  return { ok: true, message: "Utilisateur enregistré." };
+}
+
+/** Active ou désactive un compte. Un compte désactivé ne peut plus se connecter ; son historique reste. */
+export async function setUserActiveAction(_prev: FormState, formData: FormData): Promise<FormState> {
+  const me = await requirePermission("users.manage");
+  const parsed = setActiveSchema.safeParse(formInput(formData));
+  if (!parsed.success) return { message: "Demande invalide." };
+  const { id, active } = parsed.data;
+  if (id === me.id) return { message: "Vous ne pouvez pas désactiver votre propre compte." };
+  const result = await updateProfile(id, { is_active: active });
+  if (!result.ok) return { message: result.message };
+  refreshApp();
+  return { ok: true, message: active ? "Compte activé : la personne peut se connecter." : "Compte désactivé : la personne ne peut plus se connecter." };
 }
 
 async function siteUrl(): Promise<string> {

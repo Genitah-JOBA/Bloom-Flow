@@ -207,6 +207,21 @@ export type Database = {
           { foreignKeyName: "invoice_items_invoice_id_fkey"; columns: ["invoice_id"]; isOneToOne: false; referencedRelation: "invoices"; referencedColumns: ["id"] },
         ];
       };
+      profile_details: {
+        Row: {
+          id: string;
+          last_name: string | null;
+          first_name: string | null;
+          id_document: string | null;
+          phone: string | null;
+          address: string | null;
+        } & Timestamps;
+        Insert: { id: string; last_name?: string | null; first_name?: string | null; id_document?: string | null; phone?: string | null; address?: string | null };
+        Update: { last_name?: string | null; first_name?: string | null; id_document?: string | null; phone?: string | null; address?: string | null };
+        Relationships: [
+          { foreignKeyName: "profile_details_id_fkey"; columns: ["id"]; isOneToOne: true; referencedRelation: "profiles"; referencedColumns: ["id"] },
+        ];
+      };
       company_settings: {
         Row: {
           id: string;

@@ -2,7 +2,7 @@
 
 import { useActionState } from "react";
 import { Save } from "lucide-react";
-import { Field, FormMessage, SubmitButton, TextareaField } from "@/views/forms/fields";
+import { Field, FormMessage, SubmitButton, TextareaField, RequiredNote } from "@/views/forms/fields";
 import { updateCompanyAction } from "@/server/controllers/company.actions";
 import type { CompanySettings } from "@/shared/types/domain";
 import type { FormState } from "@/shared/validation/auth";
@@ -17,10 +17,11 @@ export function CompanyForm({ company }: { company: CompanySettings }) {
   return (
     <form action={action} className="grid max-w-3xl gap-10" noValidate>
       <FormMessage message={state.message} ok={state.ok} />
+      <RequiredNote />
 
       <fieldset className="grid gap-5">
         <legend className="type-h3 mb-4">Identité et coordonnées</legend>
-        <Field name="legal_name" label="Raison sociale" defaultValue={s("legal_name")} errors={e.legal_name} />
+        <Field name="legal_name" required label="Raison sociale" defaultValue={s("legal_name")} errors={e.legal_name} />
         <TextareaField name="address" label="Adresse" rows={3} defaultValue={s("address")} errors={e.address} />
         <div className="grid gap-5 sm:grid-cols-3">
           <Field name="phone" label="Téléphone" type="tel" defaultValue={s("phone")} errors={e.phone} />
@@ -70,21 +71,56 @@ export function CompanyForm({ company }: { company: CompanySettings }) {
       <fieldset className="grid gap-5">
         <legend className="type-h3 mb-4">Valeurs par défaut</legend>
         <div className="grid gap-5 sm:grid-cols-3">
-          <Field name="default_tax_rate" label="Taux de TVA (%)" inputMode="decimal" defaultValue={s("default_tax_rate")} errors={e.default_tax_rate} />
-          <Field name="payment_terms_days" label="Délai de paiement (jours)" inputMode="numeric" defaultValue={s("payment_terms_days")} errors={e.payment_terms_days} />
-          <Field name="quote_validity_days" label="Validité des devis (jours)" inputMode="numeric" defaultValue={s("quote_validity_days")} errors={e.quote_validity_days} />
+          <Field
+            name="default_tax_rate"
+            required
+            label="Taux de TVA (%)"
+            inputMode="decimal"
+            defaultValue={s("default_tax_rate")}
+            errors={e.default_tax_rate}
+          />
+          <Field
+            name="payment_terms_days"
+            required
+            label="Délai de paiement (jours)"
+            inputMode="numeric"
+            defaultValue={s("payment_terms_days")}
+            errors={e.payment_terms_days}
+          />
+          <Field
+            name="quote_validity_days"
+            required
+            label="Validité des devis (jours)"
+            inputMode="numeric"
+            defaultValue={s("quote_validity_days")}
+            errors={e.quote_validity_days}
+          />
         </div>
       </fieldset>
 
       <fieldset className="grid gap-5">
         <legend className="type-h3 mb-1">Taux de change (tableau de bord)</legend>
         <p className="type-small -mt-1 mb-2 text-muted-foreground">
-          Servent uniquement à consolider les comptes en euros et en dollars dans le solde total en Ariary du tableau de bord. Laissez vide si vous
-          n&apos;avez pas de compte dans cette devise.
+          Servent uniquement à consolider les comptes en euros et en dollars dans le solde total en Ariary du tableau de bord. Laissez vide
+          si vous n&apos;avez pas de compte dans cette devise.
         </p>
         <div className="grid gap-5 sm:grid-cols-3">
-          <Field name="eur_rate" label="1 EUR = … MGA" inputMode="decimal" placeholder="Ex. : 5 000" defaultValue={s("eur_rate")} errors={e.eur_rate} />
-          <Field name="usd_rate" label="1 USD = … MGA" inputMode="decimal" placeholder="Ex. : 4 600" defaultValue={s("usd_rate")} errors={e.usd_rate} />
+          <Field
+            name="eur_rate"
+            label="1 EUR = … MGA"
+            inputMode="decimal"
+            placeholder="Ex. : 5 000"
+            defaultValue={s("eur_rate")}
+            errors={e.eur_rate}
+          />
+          <Field
+            name="usd_rate"
+            label="1 USD = … MGA"
+            inputMode="decimal"
+            placeholder="Ex. : 4 600"
+            defaultValue={s("usd_rate")}
+            errors={e.usd_rate}
+          />
         </div>
       </fieldset>
 

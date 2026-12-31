@@ -2,7 +2,7 @@
 
 import { useActionState, useState } from "react";
 import { Building2, Save, Trash2, UserPlus, UserRound } from "lucide-react";
-import { Field, FormMessage, SubmitButton, TextareaField } from "@/views/forms/fields";
+import { Field, FormMessage, SubmitButton, TextareaField, RequiredNote } from "@/views/forms/fields";
 import { Button } from "@/views/ui/button";
 import {
   Dialog,
@@ -41,9 +41,15 @@ export function ClientForm({ client, next }: { client?: Client; next?: "devis" |
       {client && <input type="hidden" name="id" value={client.id} />}
       {next && <input type="hidden" name="next" value={next} />}
       <FormMessage message={state.message} ok={state.ok} />
+      <RequiredNote />
 
       <fieldset className="grid gap-3">
-        <legend className="type-h3 mb-4">Type de client</legend>
+        <legend className="type-h3 mb-4">
+          Type de client
+          <span aria-hidden className="ml-0.5 text-negative">
+            *
+          </span>
+        </legend>
         <div className="grid gap-3 sm:grid-cols-2">
           {KINDS.map((k) => (
             <label
@@ -73,6 +79,7 @@ export function ClientForm({ client, next }: { client?: Client; next?: "devis" |
         <legend className="type-h3 mb-4">Identité</legend>
         <Field
           name="name"
+          required
           label={company ? "Raison sociale" : "Nom et prénom"}
           autoComplete={company ? "organization" : "name"}
           defaultValue={v.name ?? ""}
@@ -80,12 +87,33 @@ export function ClientForm({ client, next }: { client?: Client; next?: "devis" |
         />
         <div className="grid gap-5 sm:grid-cols-2">
           <div hidden={!company}>
-            <Field name="contact_name" label="Contact principal" autoComplete="off" defaultValue={v.contact_name ?? ""} errors={e.contact_name} />
+            <Field
+              name="contact_name"
+              label="Contact principal"
+              autoComplete="off"
+              defaultValue={v.contact_name ?? ""}
+              errors={e.contact_name}
+            />
           </div>
           <Field name="email" label="Email" type="email" autoComplete="email" defaultValue={v.email ?? ""} errors={e.email} />
-          <Field name="phone" label="Téléphone" type="tel" autoComplete="tel" placeholder="+261 34 00 000 00" defaultValue={v.phone ?? ""} errors={e.phone} />
+          <Field
+            name="phone"
+            label="Téléphone"
+            type="tel"
+            autoComplete="tel"
+            placeholder="+261 34 00 000 00"
+            defaultValue={v.phone ?? ""}
+            errors={e.phone}
+          />
         </div>
-        <TextareaField name="address" label="Adresse" rows={3} autoComplete="street-address" defaultValue={v.address ?? ""} errors={e.address} />
+        <TextareaField
+          name="address"
+          label="Adresse"
+          rows={3}
+          autoComplete="street-address"
+          defaultValue={v.address ?? ""}
+          errors={e.address}
+        />
       </fieldset>
 
       <fieldset className="grid gap-5">

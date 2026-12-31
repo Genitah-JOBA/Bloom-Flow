@@ -10,13 +10,24 @@ import { documentTotals } from "@/shared/invoicing/totals";
  */
 export function DocumentView({ doc, company }: { doc: InvoiceDetail; company: CompanySettings | null }) {
   const label = DOC_LABEL[doc.type];
-  const totals = documentTotals(doc.items.map((i) => ({ ...i, quantity: Number(i.quantity), unit_price: Number(i.unit_price), tax_rate: Number(i.tax_rate), discount_rate: Number(i.discount_rate) })));
+  const totals = documentTotals(
+    doc.items.map((i) => ({
+      ...i,
+      quantity: Number(i.quantity),
+      unit_price: Number(i.unit_price),
+      tax_rate: Number(i.tax_rate),
+      discount_rate: Number(i.discount_rate),
+    })),
+  );
   const money = (n: number) => formatAmount(n, { currency: doc.currency });
   const hasDiscount = doc.items.some((i) => Number(i.discount_rate) > 0);
   const issuer = company ?? null;
 
   return (
-    <article className="overflow-hidden rounded-xl border bg-background shadow-[0_1px_0_var(--color-sable)]" aria-label={`Aperçu ${label.the}`}>
+    <article
+      className="overflow-hidden rounded-xl border bg-background shadow-[0_1px_0_var(--color-sable)]"
+      aria-label={`Aperçu ${label.the}`}
+    >
       <div className="h-2 bg-espresso" aria-hidden />
       <div className="grid gap-10 p-6 sm:p-10">
         {/* En-tête : émetteur + titre */}
@@ -26,7 +37,9 @@ export function DocumentView({ doc, company }: { doc: InvoiceDetail; company: Co
             <div className="type-small grid gap-0.5 text-muted-foreground">
               <p className="font-semibold text-foreground">{issuer?.legal_name ?? "Oddity in Bloom"}</p>
               {issuer?.address && <p className="whitespace-pre-line">{issuer.address}</p>}
-              {[issuer?.phone, issuer?.email].filter(Boolean).length > 0 && <p>{[issuer?.phone, issuer?.email].filter(Boolean).join(" · ")}</p>}
+              {[issuer?.phone, issuer?.email].filter(Boolean).length > 0 && (
+                <p>{[issuer?.phone, issuer?.email].filter(Boolean).join(" · ")}</p>
+              )}
               {issuer && fiscalLine(issuer) && <p>{fiscalLine(issuer)}</p>}
             </div>
           </div>
@@ -59,7 +72,9 @@ export function DocumentView({ doc, company }: { doc: InvoiceDetail; company: Co
           <div className="type-small mt-1 grid gap-0.5 text-muted-foreground">
             {doc.client.contact_name && <p>À l&apos;attention de {doc.client.contact_name}</p>}
             {doc.client.address && <p className="whitespace-pre-line">{doc.client.address}</p>}
-            {[doc.client.phone, doc.client.email].filter(Boolean).length > 0 && <p>{[doc.client.phone, doc.client.email].filter(Boolean).join(" · ")}</p>}
+            {[doc.client.phone, doc.client.email].filter(Boolean).length > 0 && (
+              <p>{[doc.client.phone, doc.client.email].filter(Boolean).join(" · ")}</p>
+            )}
             {fiscalLine(doc.client) && <p>{fiscalLine(doc.client)}</p>}
           </div>
         </section>
@@ -69,12 +84,26 @@ export function DocumentView({ doc, company }: { doc: InvoiceDetail; company: Co
           <table className="w-full min-w-[40rem] text-sm">
             <thead>
               <tr className="border-b-2 border-espresso text-left text-xs tracking-wide text-muted-foreground uppercase">
-                <th scope="col" className="py-2 pr-4 font-medium">Désignation</th>
-                <th scope="col" className="px-3 py-2 text-right font-medium">Qté</th>
-                <th scope="col" className="px-3 py-2 text-right font-medium">PU HT</th>
-                {hasDiscount && <th scope="col" className="px-3 py-2 text-right font-medium">Remise</th>}
-                <th scope="col" className="px-3 py-2 text-right font-medium">TVA</th>
-                <th scope="col" className="py-2 pl-3 text-right font-medium">Total HT</th>
+                <th scope="col" className="py-2 pr-4 font-medium">
+                  Désignation
+                </th>
+                <th scope="col" className="px-3 py-2 text-right font-medium">
+                  Qté
+                </th>
+                <th scope="col" className="px-3 py-2 text-right font-medium">
+                  PU HT
+                </th>
+                {hasDiscount && (
+                  <th scope="col" className="px-3 py-2 text-right font-medium">
+                    Remise
+                  </th>
+                )}
+                <th scope="col" className="px-3 py-2 text-right font-medium">
+                  TVA
+                </th>
+                <th scope="col" className="py-2 pl-3 text-right font-medium">
+                  Total HT
+                </th>
               </tr>
             </thead>
             <tbody>
@@ -84,7 +113,9 @@ export function DocumentView({ doc, company }: { doc: InvoiceDetail; company: Co
                   <td className="type-amount px-3 py-3 text-right">{formatQuantity(item.quantity)}</td>
                   <td className="type-amount px-3 py-3 text-right whitespace-nowrap">{money(Number(item.unit_price))}</td>
                   {hasDiscount && (
-                    <td className="type-amount px-3 py-3 text-right">{Number(item.discount_rate) > 0 ? formatPercent(item.discount_rate) : "—"}</td>
+                    <td className="type-amount px-3 py-3 text-right">
+                      {Number(item.discount_rate) > 0 ? formatPercent(item.discount_rate) : "—"}
+                    </td>
                   )}
                   <td className="type-amount px-3 py-3 text-right">{formatPercent(item.tax_rate)}</td>
                   <td className="type-amount py-3 pl-3 text-right whitespace-nowrap">{money(Number(item.line_total))}</td>

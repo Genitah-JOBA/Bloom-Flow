@@ -40,7 +40,10 @@ export function DocList({
                 <TableCell className="whitespace-nowrap">
                   <Link
                     href={`/factures/${d.id}`}
-                    className={cn("font-medium after:absolute after:inset-0 hover:underline", !d.invoice_number && "text-muted-foreground italic")}
+                    className={cn(
+                      "font-medium after:absolute after:inset-0 hover:underline",
+                      !d.invoice_number && "text-muted-foreground italic",
+                    )}
                   >
                     {d.invoice_number ?? "Brouillon"}
                   </Link>

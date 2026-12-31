@@ -15,8 +15,8 @@ export function AttachReceiptForm({ id, userId }: { id: string; userId: string }
       <div>
         <h2 className="type-h3 text-heading">Joindre le reçu</h2>
         <p className="type-body mt-1 text-muted-foreground">
-          La dépense est validée et le compte a été débité. Une fois l&apos;achat fait, joignez la photo du reçu ou la
-          facture. Le justificatif ne pourra plus être modifié ensuite.
+          La dépense est validée et le compte a été débité. Une fois l&apos;achat fait, joignez la photo du reçu ou la facture. Le
+          justificatif ne pourra plus être modifié ensuite.
         </p>
       </div>
       <input type="hidden" name="id" value={id} />

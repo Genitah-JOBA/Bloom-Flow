@@ -25,7 +25,7 @@ const GUIDES: Guide[] = [
     anyOf: ["dashboard.view"],
     intro: "Le tableau de bord résume la trésorerie : soldes, flux du mois, factures impayées et dépenses en attente.",
     steps: [
-      "Choisissez la zone en haut de page : « Ensemble » (tout), « National » (comptes et factures en ariary) ou « International » (euros et dollars, convertis en ariary).",
+      "Choisissez la zone en haut de page : « Ensemble » (tout), « National » (comptes et factures en ariary) ou « International » (euros et dollars, exprimés en euros).",
       "Les montants en devises sont convertis au taux saisi dans Entreprise. Si un taux manque, un bandeau le signale et ces montants sont exclus des totaux.",
       "Sous la courbe, passez de 12 à 6 mois, ou ouvrez « Voir les données en tableau » pour les chiffres exacts.",
       "Les cartes « Factures échues » et « Dépenses en attente » mènent directement aux écrans concernés.",
@@ -103,21 +103,22 @@ const GUIDES: Guide[] = [
     steps: [
       "Utilisateurs › Ajouter un collaborateur : email, nom et rôle. Envoyez l'invitation par email, ou créez un lien d'invitation à transmettre vous-même (WhatsApp, Messenger…).",
       "Le collaborateur ouvre le lien, choisit son mot de passe, et arrive sur BloomFlow avec le rôle prévu.",
-      "Dans la liste, modifiez le rôle ou le service, ou décochez « Compte actif » pour couper l'accès. Votre propre compte est verrouillé.",
+      "Dans la liste, chaque fiche montre les coordonnées de la personne. Modifiez son rôle ou son service, ou utilisez « Désactiver le compte » pour couper l'accès (« Activer le compte » pour le rétablir). Votre propre compte est verrouillé.",
       "Journal d'audit : chaque création, modification ou suppression est tracée avec son auteur et les valeurs avant et après.",
     ],
     link: { href: "/utilisateurs", label: "Ouvrir les utilisateurs" },
   },
   {
     id: "compte",
-    title: "Mon mot de passe",
+    title: "Mon profil et mon mot de passe",
     anyOf: [],
-    intro: "Pour changer de mot de passe ou si vous l'avez oublié.",
+    intro: "Vos informations personnelles et votre mot de passe.",
     steps: [
-      "Connecté : utilisez le lien « Changer mon mot de passe » ci-dessous, puis saisissez le nouveau mot de passe deux fois.",
+      "Cliquez sur votre nom en bas du menu pour ouvrir Mon profil : renseignez nom, prénom, CIN ou passeport, téléphone et adresse (tous obligatoires, sauf le prénom). Votre nom s'affiche ensuite partout dans BloomFlow ; le reste n'est visible que par vous et le Directeur financier.",
+      "Pour changer de mot de passe : « Changer mon mot de passe » sur la page Mon profil.",
       "Mot de passe oublié : sur l'écran de connexion, « Mot de passe oublié ? », puis suivez le lien reçu par email.",
     ],
-    link: { href: "/mot-de-passe", label: "Changer mon mot de passe" },
+    link: { href: "/profil", label: "Ouvrir mon profil" },
   },
 ];
 

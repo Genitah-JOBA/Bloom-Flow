@@ -2,7 +2,7 @@
 
 import { useActionState, useState } from "react";
 import { ArrowDownLeft, ArrowLeftRight } from "lucide-react";
-import { AmountField, Field, FormMessage, SelectField, SubmitButton, TextareaField, type Option } from "@/views/forms/fields";
+import { AmountField, Field, FormMessage, SelectField, SubmitButton, TextareaField, type Option, RequiredNote } from "@/views/forms/fields";
 import { recordIncome, recordTransfer } from "@/server/controllers/movement.actions";
 import type { CurrencyCode } from "@/shared/types/database.types";
 import type { FormState } from "@/shared/validation/auth";
@@ -19,10 +19,19 @@ export function IncomeForm({ accounts, categories, today }: { accounts: AccountO
   return (
     <form action={action} className="grid max-w-3xl gap-6" noValidate>
       <FormMessage message={state.message} ok={state.ok} />
+      <RequiredNote />
       <div className="grid gap-5 sm:grid-cols-2">
-        <AmountField name="amount" label="Montant" currency={SYMBOL[currency]} defaultValue={v.amount} errors={state.fieldErrors?.amount} />
+        <AmountField
+          name="amount"
+          required
+          label="Montant"
+          currency={SYMBOL[currency]}
+          defaultValue={v.amount}
+          errors={state.fieldErrors?.amount}
+        />
         <Field
           name="transaction_date"
+          required
           label="Date d'encaissement"
           type="date"
           max={today}
@@ -31,6 +40,7 @@ export function IncomeForm({ accounts, categories, today }: { accounts: AccountO
         />
         <SelectField
           name="account_id"
+          required
           label="Compte crédité"
           placeholder="Choisir…"
           options={accounts}
@@ -40,6 +50,7 @@ export function IncomeForm({ accounts, categories, today }: { accounts: AccountO
         />
         <SelectField
           name="category_id"
+          required
           label="Catégorie"
           placeholder="Choisir…"
           options={categories}
@@ -76,9 +87,11 @@ export function TransferForm({ accounts, today }: { accounts: AccountOption[]; t
   return (
     <form action={action} className="grid max-w-3xl gap-6" noValidate>
       <FormMessage message={state.message} ok={state.ok} />
+      <RequiredNote />
       <div className="grid gap-5 sm:grid-cols-2">
         <SelectField
           name="account_id"
+          required
           label="Depuis le compte"
           placeholder="Choisir…"
           options={accounts}
@@ -89,6 +102,7 @@ export function TransferForm({ accounts, today }: { accounts: AccountOption[]; t
         <SelectField
           key={sourceId}
           name="target_account_id"
+          required
           label="Vers le compte"
           placeholder={source ? "Choisir…" : "Choisissez d'abord le compte à débiter"}
           options={targets}
@@ -99,6 +113,7 @@ export function TransferForm({ accounts, today }: { accounts: AccountOption[]; t
         />
         <AmountField
           name="amount"
+          required
           label="Montant"
           currency={SYMBOL[source?.currency ?? "MGA"]}
           defaultValue={v.amount}
@@ -106,6 +121,7 @@ export function TransferForm({ accounts, today }: { accounts: AccountOption[]; t
         />
         <Field
           name="transaction_date"
+          required
           label="Date du virement"
           type="date"
           max={today}

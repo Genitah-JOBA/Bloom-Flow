@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useActionState, useId, useState } from "react";
 import { ArrowDown, ArrowUp, CircleAlert, Plus, Save, Send, Trash2, UserPlus } from "lucide-react";
-import { Field, FormMessage, SelectField, SubmitButton, TextareaField, type Option } from "@/views/forms/fields";
+import { Field, FormMessage, SelectField, SubmitButton, TextareaField, type Option, RequiredNote } from "@/views/forms/fields";
 import { Button } from "@/views/ui/button";
 import {
   Dialog,
@@ -83,7 +83,14 @@ export function InvoiceEditor({
   const [state, action] = useActionState<DraftState, FormData>(saveDraftAction, {});
   const v = state.values ?? {};
   const label = DOC_LABEL[type];
-  const blank = (): Line => ({ key: newKey(), description: "", quantity: "1", unit_price: "", tax_rate: fr(defaultTaxRate), discount_rate: "0" });
+  const blank = (): Line => ({
+    key: newKey(),
+    description: "",
+    quantity: "1",
+    unit_price: "",
+    tax_rate: fr(defaultTaxRate),
+    discount_rate: "0",
+  });
 
   const [lines, setLines] = useState<Line[]>(() => {
     if (v.items) {
@@ -107,7 +114,9 @@ export function InvoiceEditor({
   });
   const [currency, setCurrency] = useState<Currency>((v.currency as Currency) ?? initial?.currency ?? "MGA");
   const [issueDate, setIssueDate] = useState(v.issue_date ?? initial?.issue_date ?? today);
-  const [delay, setDelay] = useState(v.delay_days ?? (initial ? (initial.delay_days === null ? "" : String(initial.delay_days)) : String(defaultDelay)));
+  const [delay, setDelay] = useState(
+    v.delay_days ?? (initial ? (initial.delay_days === null ? "" : String(initial.delay_days)) : String(defaultDelay)),
+  );
 
   const parsed = lines.map((l) => ({
     quantity: num(l.quantity),
@@ -116,7 +125,15 @@ export function InvoiceEditor({
     discount_rate: num(l.discount_rate),
   }));
   const totals = documentTotals(parsed);
-  const itemsJson = JSON.stringify(lines.map((l) => ({ description: l.description, quantity: l.quantity, unit_price: l.unit_price, tax_rate: l.tax_rate, discount_rate: l.discount_rate })));
+  const itemsJson = JSON.stringify(
+    lines.map((l) => ({
+      description: l.description,
+      quantity: l.quantity,
+      unit_price: l.unit_price,
+      tax_rate: l.tax_rate,
+      discount_rate: l.discount_rate,
+    })),
+  );
   const dueDate = /^\d{1,3}$/.test(delay) && /^\d{4}-\d{2}-\d{2}$/.test(issueDate) ? addDays(issueDate, Number(delay)) : null;
   const money = (n: number) => formatAmount(n, { currency });
 
@@ -139,6 +156,7 @@ export function InvoiceEditor({
       <input type="hidden" name="type" value={type} />
       <input type="hidden" name="items" value={itemsJson} />
       <FormMessage message={message} />
+      <RequiredNote />
 
       {/* Client et conditions */}
       <section aria-labelledby={`${formId}-conditions`} className="grid gap-5">
@@ -149,6 +167,7 @@ export function InvoiceEditor({
           <div className="grid content-start gap-2 md:col-span-2">
             <SelectField
               name="client_id"
+              required
               label="Client"
               placeholder="Choisir un client…"
               options={clients}
@@ -165,6 +184,7 @@ export function InvoiceEditor({
           </div>
           <SelectField
             name="currency"
+            required
             label="Devise"
             options={CURRENCY_OPTIONS}
             value={currency}
@@ -173,6 +193,7 @@ export function InvoiceEditor({
           />
           <Field
             name="issue_date"
+            required
             label={`Date ${type === "quote" ? "du devis" : "de la facture"}`}
             type="date"
             value={issueDate}
@@ -204,13 +225,30 @@ export function InvoiceEditor({
           <h2 id={`${formId}-lignes`} className="type-h3">
             Lignes
           </h2>
-          <p className="type-small text-muted-foreground">Prix unitaires hors taxes, en {CURRENCY_OPTIONS.find((c) => c.value === currency)?.label}.</p>
+          <p className="type-small text-muted-foreground">
+            Prix unitaires hors taxes, en {CURRENCY_OPTIONS.find((c) => c.value === currency)?.label}.
+          </p>
         </div>
 
         <div className="hidden grid-cols-[minmax(0,1fr)_6rem_9rem_6rem_6rem_9rem_5.5rem] gap-3 px-3 text-xs font-medium tracking-wide text-muted-foreground uppercase lg:grid">
-          <span>Désignation</span>
-          <span className="text-right">Qté</span>
-          <span className="text-right">PU HT ({SYMBOL[currency]})</span>
+          <span>
+            Désignation
+            <span aria-hidden className="ml-0.5 text-negative">
+              *
+            </span>
+          </span>
+          <span className="text-right">
+            Qté
+            <span aria-hidden className="ml-0.5 text-negative">
+              *
+            </span>
+          </span>
+          <span className="text-right">
+            PU HT ({SYMBOL[currency]})
+            <span aria-hidden className="ml-0.5 text-negative">
+              *
+            </span>
+          </span>
           <span className="text-right">Remise %</span>
           <span className="text-right">TVA %</span>
           <span className="text-right">Total HT</span>
@@ -221,15 +259,21 @@ export function InvoiceEditor({
           {lines.map((line, i) => {
             const err: LineErrors = lineErrors[i] ?? {};
             const n = i + 1;
-            const cell = (field: keyof Omit<Line, "key">, labelText: string, extra?: string) => (
+            const cell = (field: keyof Omit<Line, "key">, labelText: string, extra?: string, required = false) => (
               <label className={cn("grid gap-1", extra)}>
                 <span className="text-xs font-medium text-muted-foreground lg:sr-only">
                   {labelText}
+                  {required && (
+                    <span aria-hidden className="ml-0.5 text-negative">
+                      *
+                    </span>
+                  )}
                   <span className="sr-only">, ligne {n}</span>
                 </span>
                 <Input
                   value={line[field]}
                   onChange={(e) => update(line.key, field, e.target.value)}
+                  aria-required={required || undefined}
                   inputMode={field === "description" ? undefined : "decimal"}
                   aria-invalid={err[field] ? true : undefined}
                   className={cn(field !== "description" && "text-right tabular-nums")}
@@ -240,9 +284,9 @@ export function InvoiceEditor({
             return (
               <li key={line.key} className="grid gap-2 rounded-lg border bg-card p-3">
                 <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 lg:grid-cols-[minmax(0,1fr)_6rem_9rem_6rem_6rem_9rem_5.5rem] lg:items-end">
-                  {cell("description", "Désignation", "col-span-2 sm:col-span-4 lg:col-span-1")}
-                  {cell("quantity", "Quantité")}
-                  {cell("unit_price", `Prix unitaire HT (${SYMBOL[currency]})`)}
+                  {cell("description", "Désignation", "col-span-2 sm:col-span-4 lg:col-span-1", true)}
+                  {cell("quantity", "Quantité", undefined, true)}
+                  {cell("unit_price", `Prix unitaire HT (${SYMBOL[currency]})`, undefined, true)}
                   {cell("discount_rate", "Remise %")}
                   {cell("tax_rate", "TVA %")}
                   <div className="grid gap-1">
@@ -252,10 +296,24 @@ export function InvoiceEditor({
                     </output>
                   </div>
                   <div className="col-span-2 flex justify-end gap-0.5 sm:col-span-4 lg:col-span-1">
-                    <Button type="button" variant="ghost" size="icon" disabled={i === 0} onClick={() => move(i, -1)} aria-label={`Monter la ligne ${n}`}>
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="icon"
+                      disabled={i === 0}
+                      onClick={() => move(i, -1)}
+                      aria-label={`Monter la ligne ${n}`}
+                    >
                       <ArrowUp aria-hidden />
                     </Button>
-                    <Button type="button" variant="ghost" size="icon" disabled={i === lines.length - 1} onClick={() => move(i, 1)} aria-label={`Descendre la ligne ${n}`}>
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="icon"
+                      disabled={i === lines.length - 1}
+                      onClick={() => move(i, 1)}
+                      aria-label={`Descendre la ligne ${n}`}
+                    >
                       <ArrowDown aria-hidden />
                     </Button>
                     <Button
@@ -340,9 +398,8 @@ export function InvoiceEditor({
             <DialogHeader>
               <DialogTitle>Émettre {label.the} ?</DialogTitle>
               <DialogDescription>
-                {label.one} recevra son numéro définitif ({type === "quote" ? "DEV" : "FAC"}-AAAA-NNNN), daté
-                d&apos;aujourd&apos;hui. Il ne sera plus modifiable : pour corriger, il faudra l&apos;annuler et en créer un
-                nouveau.
+                {label.one} recevra son numéro définitif ({type === "quote" ? "DEV" : "FAC"}-AAAA-NNNN), daté d&apos;aujourd&apos;hui. Il ne
+                sera plus modifiable : pour corriger, il faudra l&apos;annuler et en créer un nouveau.
               </DialogDescription>
             </DialogHeader>
             <DialogFooter>

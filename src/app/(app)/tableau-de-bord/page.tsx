@@ -20,7 +20,7 @@ const TYPE_LABEL: Record<AccountType, string> = { cash: "Caisse", bank: "Banque"
 const ZONES: { value: DashboardScope; param?: string; label: string; hint: string }[] = [
   { value: "all", label: "Ensemble", hint: "Tous les comptes, convertis en ariary" },
   { value: "national", param: "national", label: "National", hint: "Comptes et factures en ariary" },
-  { value: "international", param: "international", label: "International", hint: "Comptes et factures en euros et en dollars, convertis en ariary" },
+  { value: "international", param: "international", label: "International", hint: "Comptes et factures en euros et en dollars, exprimés en euros (dollars convertis au taux saisi)" },
 ];
 
 function dashboardHref(months: 6 | 12, zone: DashboardScope) {
@@ -32,7 +32,8 @@ function dashboardHref(months: 6 | 12, zone: DashboardScope) {
   return q ? `/tableau-de-bord?${q}` : "/tableau-de-bord";
 }
 
-const money = (n: number) => formatAmount(n, { decimals: 0 }).replace(/\u00a0Ar$/, "");
+const SYMBOL = { MGA: "Ar", EUR: "€" } as const;
+const money = (n: number, currency: "MGA" | "EUR") => formatAmount(n, { currency, decimals: 0 }).replace(/\u00a0(Ar|€)$/, "");
 
 export default function DashboardPage({ searchParams }: PageProps<"/tableau-de-bord">) {
   return (
@@ -40,7 +41,7 @@ export default function DashboardPage({ searchParams }: PageProps<"/tableau-de-b
       <PageHeader
         overline="Pilotage"
         title="Tableau de bord"
-        description="Liquidités consolidées, flux du mois et points d'attention. Montants en ariary, au taux saisi par le Directeur financier."
+        description="Liquidités, flux du mois et points d'attention. Montants en ariary (en euros pour la vue International), au taux saisi par le Directeur financier."
       />
       <Suspense fallback={<TableSkeleton rows={8} />}>
         <Dashboard searchParams={searchParams} />
@@ -67,6 +68,8 @@ async function Dashboard({ searchParams }: { searchParams: Promise<SP> }) {
   const monthName = new Intl.DateTimeFormat("fr-FR", { month: "long", timeZone: "UTC" }).format(new Date(`${summary.today}T00:00:00Z`));
 
   const current = ZONES.find((z) => z.value === zone)!;
+  const cur = summary.display_currency;
+  const unit = SYMBOL[cur];
 
   return (
     <div className="grid gap-8">
@@ -99,7 +102,7 @@ async function Dashboard({ searchParams }: { searchParams: Promise<SP> }) {
         <p role="status" className="type-small flex gap-2 rounded-md border border-sable bg-card px-3 py-2.5 text-foreground">
           <AlertTriangle aria-hidden className="size-4 shrink-0 translate-y-px text-brand" />
           <span>
-            Taux de change manquant pour {summary.missing_rates.join(", ")} : ces montants sont exclus des totaux en ariary.{" "}
+            Taux de change manquant pour {summary.missing_rates.join(", ")} : ces montants sont exclus des totaux {cur === "EUR" ? "en euros" : "en ariary"}.{" "}
             {canManageInvoices ? (
               <Link href="/entreprise" className="font-medium text-brand underline-offset-4 hover:underline">
                 Renseigner les taux
@@ -113,24 +116,27 @@ async function Dashboard({ searchParams }: { searchParams: Promise<SP> }) {
 
       {/* Indicateurs clés */}
       <section aria-label="Indicateurs clés" className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <KpiCard inverse label={zone === "national" ? "Solde total en ariary" : zone === "international" ? "Solde en devises (en ariary)" : "Solde total consolidé"} value={money(summary.consolidated_mga)} meta={<span className="type-small text-muted-foreground">{summary.accounts.length} compte{summary.accounts.length > 1 ? "s" : ""} actif{summary.accounts.length > 1 ? "s" : ""}</span>} />
+        <KpiCard inverse label={zone === "national" ? "Solde total en ariary" : zone === "international" ? "Solde en devises (en euros)" : "Solde total consolidé"} value={money(summary.consolidated_mga, cur)} unit={unit} meta={<span className="type-small text-muted-foreground">{summary.accounts.length} compte{summary.accounts.length > 1 ? "s" : ""} actif{summary.accounts.length > 1 ? "s" : ""}</span>} />
         <KpiCard
           label={`Encaissements de ${monthName}`}
-          value={money(summary.month_income_mga)}
+          value={money(summary.month_income_mga, cur)}
+          unit={unit}
           meta={<span className="type-small text-muted-foreground">Entrées validées depuis le 1er</span>}
         />
         <KpiCard
           label={`Décaissements de ${monthName}`}
-          value={money(summary.month_expense_mga)}
+          value={money(summary.month_expense_mga, cur)}
+          unit={unit}
           meta={
             <span className={cn("type-small font-medium", net < 0 ? "text-negative" : net > 0 ? "text-positive" : "text-muted-foreground")}>
-              Solde du mois {formatAmount(net, { decimals: 0, sign: net < 0 ? "out" : net > 0 ? "in" : "none" })}
+              Solde du mois {formatAmount(net, { currency: cur, decimals: 0, sign: net < 0 ? "out" : net > 0 ? "in" : "none" })}
             </span>
           }
         />
         <KpiCard
           label="Factures impayées"
-          value={money(summary.unpaid.total_mga)}
+          value={money(summary.unpaid.total_mga, cur)}
+          unit={unit}
           meta={
             <span className="type-small text-muted-foreground">
               {summary.unpaid.count} facture{summary.unpaid.count > 1 ? "s" : ""} émise{summary.unpaid.count > 1 ? "s" : ""}
@@ -157,7 +163,7 @@ async function Dashboard({ searchParams }: { searchParams: Promise<SP> }) {
           <p className="type-amount-xl text-heading">
             {summary.pending.count}
             <small className="ml-2 text-base font-medium text-muted-foreground">
-              demande{summary.pending.count > 1 ? "s" : ""} · {formatAmount(summary.pending.total_mga, { decimals: 0 })}
+              demande{summary.pending.count > 1 ? "s" : ""} · {formatAmount(summary.pending.total_mga, { currency: cur, decimals: 0 })}
             </small>
           </p>
           {canApprove && summary.pending.count > 0 && (
@@ -194,7 +200,7 @@ async function Dashboard({ searchParams }: { searchParams: Promise<SP> }) {
             ))}
           </div>
         </div>
-        <FlowChart data={monthly} />
+        <FlowChart data={monthly} currency={cur} />
       </section>
 
       <div className="grid gap-8 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
@@ -202,9 +208,9 @@ async function Dashboard({ searchParams }: { searchParams: Promise<SP> }) {
           <h2 id="postes" className="type-h3">
             Dépenses par poste <span className="type-small font-normal text-muted-foreground">· {months} derniers mois</span>
           </h2>
-          <CategoryBars data={categories} />
+          <CategoryBars data={categories} currency={cur} />
         </section>
-        <AccountsCard accounts={summary.accounts} />
+        <AccountsCard accounts={summary.accounts} currency={cur} />
       </div>
     </div>
   );
@@ -232,7 +238,7 @@ function OverdueCard({ summary, canManageInvoices }: { summary: NonNullable<Awai
       <p className="type-amount-xl text-negative">
         {overdue.count}
         <small className="ml-2 text-base font-medium">
-          facture{overdue.count > 1 ? "s" : ""} · {formatAmount(overdue.total_mga, { decimals: 0 })}
+          facture{overdue.count > 1 ? "s" : ""} · {formatAmount(overdue.total_mga, { currency: summary.display_currency, decimals: 0 })}
         </small>
       </p>
       {overdue.items.length > 0 && (
@@ -260,7 +266,7 @@ function OverdueCard({ summary, canManageInvoices }: { summary: NonNullable<Awai
   );
 }
 
-function AccountsCard({ accounts }: { accounts: DashboardAccount[] }) {
+function AccountsCard({ accounts, currency }: { accounts: DashboardAccount[]; currency: "MGA" | "EUR" }) {
   const groups = (["cash", "bank", "mobile_money"] as const)
     .map((t) => ({ type: t, items: accounts.filter((a) => a.type === t) }))
     .filter((g) => g.items.length);
@@ -281,9 +287,9 @@ function AccountsCard({ accounts }: { accounts: DashboardAccount[] }) {
                   <span className={cn("type-amount", a.balance < 0 ? "text-negative" : "text-foreground")}>
                     {formatAmount(a.balance, { currency: a.currency })}
                   </span>
-                  {a.currency !== "MGA" && (
+                  {a.currency !== currency && (
                     <span className="type-small block text-muted-foreground">
-                      {a.balance_mga === null ? "taux manquant" : `≈ ${formatAmount(a.balance_mga, { decimals: 0 })}`}
+                      {a.balance_mga === null ? "taux manquant" : `≈ ${formatAmount(a.balance_mga, { currency, decimals: 0 })}`}
                     </span>
                   )}
                 </span>

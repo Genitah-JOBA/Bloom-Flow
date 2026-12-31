@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useActionState, useState, type ReactNode } from "react";
 import { Ban, Banknote, FileOutput, Pencil, Send, ThumbsDown, ThumbsUp, Trash2 } from "lucide-react";
-import { Field, FormMessage, SelectField, SubmitButton, type Option } from "@/views/forms/fields";
+import { Field, FormMessage, SelectField, SubmitButton, type Option, RequiredNote } from "@/views/forms/fields";
 import { Button } from "@/views/ui/button";
 import {
   Dialog,
@@ -120,8 +120,10 @@ function PaymentDialog({
           <form action={action} className="grid gap-4" noValidate>
             <input type="hidden" name="id" value={id} />
             <FormMessage message={state.message} />
+            <RequiredNote />
             <SelectField
               name="account_id"
+              required
               label="Compte crédité"
               placeholder="Choisir…"
               options={accounts}
@@ -130,6 +132,7 @@ function PaymentDialog({
             />
             <Field
               name="payment_date"
+              required
               label="Date de règlement"
               type="date"
               min={issueDate}
@@ -139,6 +142,7 @@ function PaymentDialog({
             />
             <SelectField
               name="category_id"
+              required
               label="Catégorie"
               placeholder="Choisir…"
               options={categories}

@@ -17,11 +17,12 @@ export const updateUserSchema = z.object({
   full_name: z.string().trim().min(1, { error: "Saisissez le nom complet." }).max(120, { error: "120 caractères au maximum." }),
   department: optionalText(80),
   role: z.enum(ROLES, { error: "Choisissez un rôle." }),
-  // Case à cocher : présente = « on », absente = compte désactivé.
-  is_active: z
-    .string()
-    .optional()
-    .transform((v) => v === "on"),
+});
+
+/** Activation / désactivation d'un compte (bouton dédié). */
+export const setActiveSchema = z.object({
+  id: z.uuid({ error: "Utilisateur introuvable." }),
+  active: z.enum(["true", "false"]).transform((v) => v === "true"),
 });
 
 export const inviteUserSchema = z.object({
@@ -39,6 +40,7 @@ export const AUDITED_TABLES = [
   "invoices",
   "invoice_items",
   "company_settings",
+  "profile_details",
 ] as const;
 
 export const auditFiltersSchema = z.object({

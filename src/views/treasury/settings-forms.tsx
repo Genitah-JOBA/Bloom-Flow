@@ -2,18 +2,17 @@
 
 import { useActionState, useEffect, useRef, useState, useTransition } from "react";
 import { Archive, ArchiveRestore, Pencil, Plus } from "lucide-react";
-import { AmountField, Field, FormMessage, SelectField, SubmitButton } from "@/views/forms/fields";
+import { AmountField, Field, FormMessage, SelectField, SubmitButton, RequiredNote } from "@/views/forms/fields";
 import { Button } from "@/views/ui/button";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@/views/ui/dialog";
 import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-  DialogTrigger,
-} from "@/views/ui/dialog";
-import { createAccount, createCategory, setAccountArchived, setCategoryArchived, updateAccount, updateCategory } from "@/server/controllers/settings.actions";
+  createAccount,
+  createCategory,
+  setAccountArchived,
+  setCategoryArchived,
+  updateAccount,
+  updateCategory,
+} from "@/server/controllers/settings.actions";
 import type { FormState } from "@/shared/validation/auth";
 import { ACCOUNT_TYPE_LABELS, ACCOUNT_TYPES, CURRENCIES } from "@/shared/validation/treasury";
 import type { AccountType, CategoryType, CurrencyCode } from "@/shared/types/database.types";
@@ -55,11 +54,27 @@ export function CreateAccountForm() {
     <form ref={ref} action={action} className="grid gap-4 rounded-lg border bg-card p-5" noValidate>
       <h3 className="type-h3">Nouveau compte</h3>
       <FormMessage message={state.message} ok={state.ok} />
+      <RequiredNote />
       <div className="grid gap-4 sm:grid-cols-2">
-        <Field name="name" label="Nom" placeholder="Ex. : BOA compte courant" defaultValue={v.name} errors={state.fieldErrors?.name} />
-        <SelectField name="type" label="Type" options={TYPE_OPTIONS} defaultValue={v.type ?? "bank"} errors={state.fieldErrors?.type} />
+        <Field
+          name="name"
+          required
+          label="Nom"
+          placeholder="Ex. : BOA compte courant"
+          defaultValue={v.name}
+          errors={state.fieldErrors?.name}
+        />
+        <SelectField
+          name="type"
+          required
+          label="Type"
+          options={TYPE_OPTIONS}
+          defaultValue={v.type ?? "bank"}
+          errors={state.fieldErrors?.type}
+        />
         <SelectField
           name="currency"
+          required
           label="Devise"
           options={CURRENCY_OPTIONS}
           defaultValue={v.currency ?? "MGA"}
@@ -68,6 +83,7 @@ export function CreateAccountForm() {
         />
         <AmountField
           name="initial_balance"
+          required
           label="Solde initial"
           currency=""
           defaultValue={v.initial_balance ?? "0"}
@@ -114,10 +130,11 @@ export function EditAccountDialog({
         <form action={action} className="grid gap-4" noValidate>
           <input type="hidden" name="id" value={account.id} />
           <FormMessage message={state.ok ? undefined : state.message} />
-          <Field name="name" label="Nom" defaultValue={state.values?.name ?? account.name} errors={state.fieldErrors?.name} />
-          <SelectField name="type" label="Type" options={TYPE_OPTIONS} defaultValue={state.values?.type ?? account.type} />
+          <Field name="name" required label="Nom" defaultValue={state.values?.name ?? account.name} errors={state.fieldErrors?.name} />
+          <SelectField name="type" required label="Type" options={TYPE_OPTIONS} defaultValue={state.values?.type ?? account.type} />
           <SelectField
             name="currency"
+            required
             label="Devise"
             options={CURRENCY_OPTIONS}
             defaultValue={state.values?.currency ?? account.currency}
@@ -125,6 +142,7 @@ export function EditAccountDialog({
           />
           <AmountField
             name="initial_balance"
+            required
             label="Solde initial"
             currency=""
             defaultValue={state.values?.initial_balance ?? String(account.initial_balance).replace(".", ",")}
@@ -141,17 +159,7 @@ export function EditAccountDialog({
 }
 
 /** Archiver / réactiver un compte ou une catégorie (aucune suppression : l'historique reste intact). */
-export function ArchiveButton({
-  kind,
-  id,
-  name,
-  archived,
-}: {
-  kind: "account" | "category";
-  id: string;
-  name: string;
-  archived: boolean;
-}) {
+export function ArchiveButton({ kind, id, name, archived }: { kind: "account" | "category"; id: string; name: string; archived: boolean }) {
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
   const run = () =>
@@ -212,10 +220,12 @@ export function CreateCategoryForm() {
     <form ref={ref} action={action} className="grid gap-4 rounded-lg border bg-card p-5" noValidate>
       <h3 className="type-h3">Nouvelle catégorie</h3>
       <FormMessage message={state.message} ok={state.ok} />
+      <RequiredNote />
       <div className="grid gap-4 sm:grid-cols-2">
-        <Field name="name" label="Nom" placeholder="Ex. : Carburant" defaultValue={v.name} errors={state.fieldErrors?.name} />
+        <Field name="name" required label="Nom" placeholder="Ex. : Carburant" defaultValue={v.name} errors={state.fieldErrors?.name} />
         <SelectField
           name="type"
+          required
           label="Type"
           options={[
             { value: "expense", label: "Sortie (dépense)" },
@@ -236,11 +246,7 @@ export function CreateCategoryForm() {
   );
 }
 
-export function EditCategoryDialog({
-  category,
-}: {
-  category: { id: string; name: string; type: CategoryType; color_hex: string };
-}) {
+export function EditCategoryDialog({ category }: { category: { id: string; name: string; type: CategoryType; color_hex: string } }) {
   const [open, setOpen] = useState(false);
   const [state, action] = useActionState<FormState, FormData>(async (prev, formData) => {
     const result = await updateCategory(prev, formData);
@@ -263,7 +269,7 @@ export function EditCategoryDialog({
         <form action={action} className="grid gap-4" noValidate>
           <input type="hidden" name="id" value={category.id} />
           <FormMessage message={state.ok ? undefined : state.message} />
-          <Field name="name" label="Nom" defaultValue={state.values?.name ?? category.name} errors={state.fieldErrors?.name} />
+          <Field name="name" required label="Nom" defaultValue={state.values?.name ?? category.name} errors={state.fieldErrors?.name} />
           <ColorPicker defaultValue={state.values?.color_hex ?? category.color_hex} />
           <DialogFooter>
             <SubmitButton pendingLabel="Enregistrement…">Enregistrer</SubmitButton>

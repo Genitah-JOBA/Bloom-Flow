@@ -30,7 +30,7 @@ export default function UsersPage() {
 }
 
 async function Users() {
-  const { me, profiles, neverSignedIn, canInvite } = await loadUsers();
+  const { me, profiles, details, neverSignedIn, canInvite } = await loadUsers();
   const waiting = new Set(neverSignedIn);
   const pending = profiles.filter((p) => !p.is_active);
 
@@ -74,7 +74,7 @@ async function Users() {
         {profiles.length ? (
           <div className="grid gap-3">
             {[...pending, ...profiles.filter((p) => p.is_active)].map((p) => (
-              <UserRowForm key={p.id} profile={p} isSelf={p.id === me.id} pendingInvite={waiting.has(p.id)} />
+              <UserRowForm key={p.id} profile={p} details={details[p.id]} isSelf={p.id === me.id} pendingInvite={waiting.has(p.id)} />
             ))}
           </div>
         ) : (

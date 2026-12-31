@@ -96,7 +96,7 @@ export function ApprovalActions({ id, label }: { id: string; label: string }) {
               <FormMessage message={rejectState.ok ? undefined : rejectState.message} />
               <TextareaField
                 name="rejection_reason"
-                label="Motif du rejet (obligatoire)"
+                label="Motif du rejet"
                 rows={3}
                 required
                 minLength={3}
@@ -140,14 +140,21 @@ export function ReverseDialog({ id, summary }: { id: string; summary: string }) 
         <DialogHeader>
           <DialogTitle>Contre-passer cette transaction</DialogTitle>
           <DialogDescription>
-            {summary}. Une écriture inverse du même montant est enregistrée et annule son effet sur les soldes. L&apos;original
-            reste dans le journal.
+            {summary}. Une écriture inverse du même montant est enregistrée et annule son effet sur les soldes. L&apos;original reste dans
+            le journal.
           </DialogDescription>
         </DialogHeader>
         <form action={action} className="grid gap-4" noValidate>
           <input type="hidden" name="id" value={id} />
           <FormMessage message={state.message} ok={state.ok} />
-          <TextareaField name="notes" label="Raison" rows={3} defaultValue={state.values?.notes} errors={state.fieldErrors?.notes} />
+          <TextareaField
+            name="notes"
+            required
+            label="Raison"
+            rows={3}
+            defaultValue={state.values?.notes}
+            errors={state.fieldErrors?.notes}
+          />
           <DialogFooter>
             <DialogClose asChild>
               <Button type="button" variant="outline">

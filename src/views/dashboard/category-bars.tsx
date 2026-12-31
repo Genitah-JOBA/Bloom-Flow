@@ -1,4 +1,4 @@
-import { formatAmount } from "@/shared/format";
+import { formatAmount, type Currency } from "@/shared/format";
 import type { CategoryShare } from "@/shared/types/domain";
 
 /**
@@ -10,7 +10,7 @@ import type { CategoryShare } from "@/shared/types/domain";
 
 const MAX_ROWS = 7;
 
-export function CategoryBars({ data }: { data: CategoryShare[] }) {
+export function CategoryBars({ data, currency = "MGA" }: { data: CategoryShare[]; currency?: Currency }) {
   if (!data.length) {
     return <p className="type-body text-muted-foreground">Aucune dépense validée sur la période.</p>;
   }
@@ -29,7 +29,7 @@ export function CategoryBars({ data }: { data: CategoryShare[] }) {
       {rows.map((r) => {
         const share = total ? r.total / total : 0;
         return (
-          <li key={r.category_id} className="grid gap-1.5" title={`${r.name} : ${formatAmount(r.total, { decimals: 0 })} (${Math.round(share * 100)} %)`}>
+          <li key={r.category_id} className="grid gap-1.5" title={`${r.name} : ${formatAmount(r.total, { currency, decimals: 0 })} (${Math.round(share * 100)} %)`}>
             <div className="flex items-baseline justify-between gap-4 text-sm">
               <span className="flex min-w-0 items-center gap-2">
                 <span
@@ -40,7 +40,7 @@ export function CategoryBars({ data }: { data: CategoryShare[] }) {
                 <span className="truncate text-foreground">{r.name}</span>
               </span>
               <span className="shrink-0 whitespace-nowrap">
-                <span className="type-amount text-foreground">{formatAmount(r.total, { decimals: 0 })}</span>
+                <span className="type-amount text-foreground">{formatAmount(r.total, { currency, decimals: 0 })}</span>
                 <span className="ml-2 text-muted-foreground">{Math.round(share * 100)} %</span>
               </span>
             </div>

@@ -44,7 +44,14 @@ export function AuthField({
   return (
     <div className={cn("grid content-start gap-2", className)}>
       <div className="flex items-baseline justify-between gap-4">
-        <Label htmlFor={name} className="text-base">{label}</Label>
+        <Label htmlFor={name} className="text-base">
+          {label}
+          {props.required && (
+            <span aria-hidden className="ml-0.5 text-negative">
+              *
+            </span>
+          )}
+        </Label>
         {aside}
       </div>
       <div className="relative">

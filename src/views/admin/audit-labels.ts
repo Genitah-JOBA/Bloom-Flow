@@ -9,6 +9,7 @@ export const TABLE_LABEL: Record<string, string> = {
   invoices: "Devis / facture",
   invoice_items: "Ligne de devis / facture",
   company_settings: "Entreprise",
+  profile_details: "Fiche personnelle",
 };
 
 export const ACTION_LABEL = { INSERT: "Création", UPDATE: "Modification", DELETE: "Suppression" } as const;
@@ -57,6 +58,13 @@ export const FIELD_LABEL: Record<string, string> = {
   stat: "STAT",
   rcs: "RCS",
   cin: "CIN",
+  last_name: "Nom",
+  first_name: "Prénom",
+  id_document: "CIN / passeport",
+  phone: "Téléphone",
+  address: "Adresse",
+  eur_rate: "Taux EUR",
+  usd_rate: "Taux USD",
 };
 
 /** Champs techniques omis du détail. */
@@ -68,5 +76,6 @@ export function recordHref(table: string, id: string | null): string | null {
   if (table === "transactions") return `/transactions/${id}`;
   if (table === "invoices") return `/factures/${id}`;
   if (table === "clients") return `/clients/${id}`;
+  if (table === "profiles" || table === "profile_details") return "/utilisateurs";
   return null;
 }

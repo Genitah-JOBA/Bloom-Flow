@@ -9,6 +9,8 @@ const nextConfig: NextConfig = {
     "/transactions/export": ["./src/views/pdf/fonts/*.woff"],
   },
   poweredByHeader: false,
+  // Badge Next.js (développement uniquement) en bas à droite : il ne masque plus la carte utilisateur.
+  devIndicators: { position: "bottom-right" },
   // En-têtes de sécurité sur toutes les réponses (HSTS est ajouté par Vercel).
   headers() {
     return [

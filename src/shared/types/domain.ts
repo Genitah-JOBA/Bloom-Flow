@@ -87,6 +87,8 @@ export type DashboardAccount = {
 
 export type DashboardSummary = {
   today: string;
+  /** Devise des montants « *_mga » : MGA (Ensemble, National) ou EUR (International). */
+  display_currency: "MGA" | "EUR";
   accounts: DashboardAccount[];
   /** Devises utilisées sans taux de conversion : exclues des totaux en ariary. */
   missing_rates: CurrencyCode[];
@@ -120,3 +122,5 @@ export type AuditEntry = {
 };
 
 export type Profile = Tables<"profiles">;
+/** Informations personnelles (la personne elle-même et le Directeur financier). */
+export type ProfileDetails = Pick<Tables<"profile_details">, "last_name" | "first_name" | "id_document" | "phone" | "address">;
